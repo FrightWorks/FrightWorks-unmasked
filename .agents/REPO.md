@@ -186,6 +186,12 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\Sc
 - `generated\build_shards\base_common_shard_map.json` freezes shard boundaries: after the function set grows a lot (a `-LogicLevels` change), delete it, or every new function lands in one giant shard.
 - Adding or removing overrides, or switching between branches that differ in them, needs a full translate (no `-SkipTranslate`).
 
+**Code scanning**
+- CodeQL runs as the org's default setup and scans C/C++ without building it, so it sees none of CMake's defines (such as `TARGET_PC`).
+  A header that only works with a CMake define gives it wrong types and false alerts.
+- `.github/codeql/codeql-config.yml` skips vendored libraries: put a new one under `wiicompiled/runtime/third_party/`.
+  Default setup reads it through the repository property `github-codeql-config-file`.
+
 **GameCube HLE**
 - GameCube FST offsets are bytes (the Wii's are words shifted by 2): `dvd.cpp` converts.
 - Memory card: the 19 CARD calls go to Aurora's GCI-folder card in `UserData\Saves\MemoryCard` (`hle/storage/card_gc.cpp`); `[card]` log lines show every result.
