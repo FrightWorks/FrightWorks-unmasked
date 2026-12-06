@@ -51,12 +51,13 @@ Windows x64 only for now.
 | `wiicompiled/runtime` | Native runtime, GameCube SDK HLE and game overrides (C++) |
 | `wiicompiled/aurora-main` | Graphics, window, input (SDL3, WebGPU through Dawn) |
 | `wiicompiled/projects/scooby` | This game's project: symbols, function map, address remaps, logic-module tools |
-| `launcher/` | Launcher (C# WinForms, .NET 8, Windows only) |
+| `launcher/` | Launcher: the [FrightWorks-launcher](https://github.com/FrightWorks/FrightWorks-launcher) submodule (Avalonia, .NET 10), shared with FrightWorks-no100f |
+| `launcher-game/game.json` | What the launcher needs to know about this game: names, folders, disc, credits (`launcher/docs/game-profile.md`) |
 | `tools/` | Build, package and test scripts; `check-assets.py` (before every PR), `setup-agents.py` (skills link) |
 | `Disc/`, `game/`, `Play/`, `dist/`, `toolchain/`, `autotest/`, `build-logs/` | Git-ignored: disc files, build output, downloaded tools, work data |
 
 The launcher is `FrightWorks-Unmasked-Launcher.exe` and the game `FrightWorks-Unmasked-Game.exe`, named like FrightWorks-no100f's.
-The exe names are wired through the build, package and test scripts, the launcher, `Play/Run with log.cmd` and the runtime's no-disc message: change them together.
+The exe names are wired through the build, package and test scripts, `launcher-game/game.json` (`exePrefix`), `Play/Run with log.cmd` and the runtime's no-disc message: change them together.
 
 ## Rules
 
@@ -100,9 +101,10 @@ The exe names are wired through the build, package and test scripts, the launche
 - README is for players and builders only.
 - Implementation notes go in code comments and PR bodies; lasting facts agents need go here.
 - Player-visible fixes go in release notes.
-- A new F10 video setting with a lasting effect belongs on the launcher's Display page too.
+- A new F10 video setting with a lasting effect belongs on the launcher's Settings page too (a FrightWorks-launcher PR).
 
-**Licences of bundled art:** the launcher's title font (`launcher/title.ttf`, "Scooby Doo" by Lauren Ashpole) is free for personal use only, and the Mystery Machine and Scooby pictures came with the upstream port.
+**Licences of bundled art:** the Scooby picture the HUD portrait is made from (`tools/hud-portrait/scooby.png`) came with JosiahG's original launcher.
+The launcher's own art and fonts are FrightWorks-launcher's; its NuGet packages are listed in `wiicompiled/THIRD-PARTY-NOTICES.md`, which changes with a submodule move that adds one.
 Check the licence of anything added to the launcher or the release, and keep the credits that a licence asks for.
 
 **No bypassing security warnings:** do not bypass antivirus or OS warnings, add exclusions or restore quarantined files.
@@ -116,8 +118,8 @@ Pin a version and hash where the source allows it, and say so in the PR.
 A new download that runs an installer or changes security settings needs a maintainer's OK.
 
 **Credits:** maintainers BitsofBitsofBits and LoneRanger419; original port by JosiahG; WiiCompiled by patchzyy and contributors.
-They are in the README; the launcher header still says "Made by JosiahG" and `tools/package-README.txt` still has the upstream credit lines.
-A credit change goes in all three.
+They are in the README, `launcher-game/game.json` (the launcher's About page), `tools/package-README.txt` and `wiicompiled/runtime/include/no100f_credits.h` (the game's F10 About).
+A credit change goes in all four.
 
 ## Testing
 
@@ -127,7 +129,7 @@ Test code without launching the game where that can work.
 | Change | Run |
 | --- | --- |
 | Docs | Nothing |
-| Launcher | `--selftest` (builds every page, exit 0) and `--shots <dir>` (every page to PNG); a person checks it only if it looks different |
+| Launcher (a submodule move or `launcher-game/`) | `--selftest` (builds every page, exit 0) and `--shots <dir>` (every page to PNG); a person checks it only if it looks different. The launcher's own tests live in its repo |
 | Disc extraction (`launcher/GcDisc.cs`) | `--extract <image> <outdir>` on a real disc image (exit 0 ok, 2 holes, 3 wrong disc); the output is disc data, keep it local |
 | Translator | Translator tests (`wiicompiled/translator/tests/Translator.Tests`, xUnit) + a short game run |
 | Game runtime or overrides | Runtime tests (CTest, `wiicompiled/runtime/tests`) + a short game run; a person checks it only if behaviour changes |
@@ -161,6 +163,7 @@ There is no smoke test, test kit or dev menu here yet (no100f has them); anythin
 ## Building
 
 ```powershell
+git clone --recurse-submodules https://github.com/FrightWorks/FrightWorks-unmasked.git   # or, in a clone: git submodule update --init
 powershell -ExecutionPolicy Bypass -File tools\build-launcher.ps1      # launcher\publish\FrightWorks-Unmasked-Launcher.exe
 # Extract your disc to Disc\DATA (the translation reads the game's code from it):
 & "launcher\publish\FrightWorks-Unmasked-Launcher.exe" --extract "C:\path\to\game.iso" Disc\DATA
@@ -168,10 +171,12 @@ powershell -ExecutionPolicy Bypass -File tools\build-scooby.ps1        # full bu
 powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\FrightWorks-Unmasked\ and the zip
 ```
 
-- The first build downloads LLVM-MinGW, CMake, Ninja, SDL3, Dawn and a portable .NET 8 SDK into `toolchain\` and `wiicompiled\Dependencies\`; nothing is installed system-wide.
+- The first build downloads LLVM-MinGW, CMake, Ninja, SDL3, Dawn and a portable .NET 10 SDK into `toolchain\` and `wiicompiled\Dependencies\`; nothing is installed system-wide.
 - `build-scooby.ps1` options: `-SkipTools`, `-SkipTranslate`, `-ConfigureOnly`, `-Jobs N`, `-LogicLevels` (default `all`).
   `-LogicLevels MAINMENU` or a list such as `MAINMENU,W1L1` translates only those levels' logic modules: a faster build that can't play the other levels.
 - A build needs the extracted `Disc\DATA`, not the ISO.
+- `build-launcher.ps1` runs `git submodule update --init launcher` itself when `launcher\` is empty.
+  In a checkout from before the launcher became a submodule, the old launcher's ignored `launcher\bin`, `obj` and `publish` block that: delete those three folders first.
 - Build logs go to `build-logs\`.
 
 ## Facts worth knowing
@@ -201,11 +206,14 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\Fr
 - Wii-only paths (NAND, IOS, WPAD) are still compiled in with their hooks disabled.
 
 **Launcher and packaging**
-- The launcher walks up to the folder holding `Play\FrightWorks-Unmasked-Game.exe` (dev tree) or `data\` (release), so in the dev tree extracting a disc replaces the dev `Disc\DATA`.
+- The launcher is FrightWorks-launcher, pinned as the submodule `launcher/` (`branch = main`).
+  A launcher change is a PR in FrightWorks-launcher, then one here moving the pin.
+  It builds against this checkout: `version.props`, `launcher-game/game.json` and `wiicompiled/runtime/cmake/build_info.cmake` (the build ID).
+- The launcher looks for the game in `data\` beside itself (release) or in `Play\` above `launcher\publish` (dev tree), so in the dev tree extracting a disc replaces the dev `Disc\DATA`.
 - `package-scooby.ps1` updates `dist\FrightWorks-Unmasked` in place: it replaces program files only and keeps `data\Disc` and `data\UserData`, because a person may play from `dist`.
   `-Zip` stages a clean copy in a temp folder.
 - Portable layout (`data\portable.txt`): settings, saves, logs and mods in `data\UserData`, disc in `data\Disc\DATA`.
-- Without the marker the runtime uses installed-game folders (`runtime_config.h`): `%LOCALAPPDATA%\FrightWorks-Unmasked-Data`, `Saved Games\FrightWorks-Unmasked`, `Pictures` and `Videos\FrightWorks-Unmasked`; on Linux `~/.local/share/FrightWorks-Unmasked`.
+- Without the marker the runtime uses installed-game folders (`runtime_config.h`; `folders` in `launcher-game/game.json` must match): `%LOCALAPPDATA%\FrightWorks-Unmasked-Data`, `Saved Games\FrightWorks-Unmasked`, `Pictures` and `Videos\FrightWorks-Unmasked`; on Linux `~/.local/share/FrightWorks-Unmasked`.
   FrightWorks-no100f's installed game uses `FrightWorks-Data`, `FrightWorks` and `WiiCompiled`: never share them, and give any future installer its own package ID (`FrightWorks-Unmasked`) for the same reason.
 
 **Diagnostics** (environment variables and log tags left in from the port)

@@ -1,0 +1,22 @@
+{
+  "id": "unmasked",
+  "name": "FrightWorks: Unmasked",
+  "title": "FrightWorks: Unmasked",
+  "shortTitle": "Unmasked",
+  "sceneTitle": ["FRIGHTWORKS", "UNMASKED"],
+  "exePrefix": "FrightWorks-Unmasked",
+  "repo": "FrightWorks/FrightWorks-unmasked",
+  "disc": {
+    "id": "G5DE78",
+    "name": "Scooby-Doo! Unmasked",
+    "region": "USA",
+    "help": "Your own USA disc (G5DE78), dumped as .iso, .gcm or .ciso, for example with CleanRip on a Wii."
+  },
+  "folders": { "data": "FrightWorks-Unmasked-Data", "user": "FrightWorks-Unmasked", "linux": "FrightWorks-Unmasked" },
+  "installer": { "packId": "FrightWorks-Unmasked" },
+  "oldGameExes": ["Scooby-Doo Re-Masked"],
+  "oldLauncherExes": ["Scooby-Doo Re-Masked Launcher"],
+  "configMatch": ["Unmasked", "Re-Masked"],
+  "features": [],
+  "credits": "By BitsofBitsofBits and LoneRanger419, based on Scooby-Doo: Re-Masked by JosiahG. Built on WiiCompiled (GPLv3) and Aurora (MIT). Button prompts by Kenney (CC0). Lettering in Luckiest Guy by Astigmatic and in-game menu text in Roboto by Christian Robertson (both Apache 2.0); the launcher bundles Inter by Rasmus Andersson (SIL Open Font License), which it uses for text on Linux. Scooby-Doo is a trademark of Hanna-Barbera / Warner Bros.; this is an unofficial fan project."
+}
