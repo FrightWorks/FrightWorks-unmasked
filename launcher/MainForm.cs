@@ -2,14 +2,14 @@ using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Media;
 
-namespace ScoobyReMasked;
+namespace FrightWorks;
 
 // The launcher window: a spooky animated header (haunted mansion, bats, the Mystery Machine), a nav column
 // with Scooby catching snacks, and one card per page (Play, Display, Controls, Mods). Everything it changes goes to
 // data\UserData\Config.toml, the keys the game's F10 menu uses. All art is drawn here; nothing from the game is shipped.
 sealed class MainForm : Form
 {
-    const string GameExe = "Scooby-Doo Re-Masked.exe", AppTitle = "Scooby-Doo: Re-Masked";
+    const string GameExe = "FrightWorks-Unmasked-Game.exe", AppTitle = "FrightWorks: Unmasked";
     static Color Hex(string s) => ColorTranslator.FromHtml(s);
     static readonly Color Cream = Hex("#FFF4DC"), Paper = Hex("#FFFDF5"), Ink = Hex("#2A1B3D"), Teal = Hex("#2FB5A8"),
         TealLight = Hex("#CFF1EC"), Lime = Hex("#8CC63F"), Orange = Hex("#F7941D"), Gold = Hex("#FFD23F"), Brown = Hex("#A8692E"),
@@ -215,7 +215,7 @@ sealed class MainForm : Form
     {
         try
         {
-            using var s = typeof(MainForm).Assembly.GetManifestResourceStream("ScoobyReMasked.title.ttf");
+            using var s = typeof(MainForm).Assembly.GetManifestResourceStream("FrightWorks.title.ttf");
             if (s != null && titleFonts.Families.Length == 0)
             {
                 var data = ReadAll(s);
@@ -313,7 +313,7 @@ sealed class MainForm : Form
             var fmt = new StringFormat { Alignment = StringAlignment.Center };
             float em = Math.Min(S(56), (r.Width - S(2 * 170)) / 10.5f);
             var face = TitleFont();
-            path.AddString("SCOOBY-DOO: RE-MASKED", face, (int)(face.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : FontStyle.Regular), em, new Point(r.Width / 2, S(14)), fmt);
+            path.AddString("FRIGHTWORKS: UNMASKED", face, (int)(face.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : FontStyle.Regular), em, new Point(r.Width / 2, S(14)), fmt);
             using (var outline = new Pen(Ink, S(9)) { LineJoin = LineJoin.Round }) g.DrawPath(outline, path);
             using (var rim = new Pen(Hex("#E2491B"), S(4)) { LineJoin = LineJoin.Round }) g.DrawPath(rim, path);
             using (var fill = new LinearGradientBrush(new Rectangle(0, S(16), 10, (int)em + S(10)), Hex("#FFE85C"), Hex("#F7941D"), LinearGradientMode.Vertical)) g.FillPath(fill, path);
@@ -422,7 +422,7 @@ sealed class MainForm : Form
 
     static Image? LoadArt(string name)
     {
-        using var s = typeof(MainForm).Assembly.GetManifestResourceStream("ScoobyReMasked." + name);
+        using var s = typeof(MainForm).Assembly.GetManifestResourceStream("FrightWorks." + name);
         return s == null ? null : Image.FromStream(new MemoryStream(ReadAll(s)));
     }
 
@@ -548,7 +548,7 @@ sealed class MainForm : Form
         progress = new ProgressBar { Width = S(520), Height = S(16), Visible = false, Margin = S(0, 4, 0, 6) };
         body.Controls.Add(progress);
         body.Controls.Add(dumpHelp = Note(
-            "Scooby-Doo: Re-Masked runs your own copy of Scooby-Doo! Unmasked for the GameCube (USA, G5DE78). " +
+            "FrightWorks: Unmasked runs your own copy of Scooby-Doo! Unmasked for the GameCube (USA, G5DE78). " +
             "Dump the disc you own (for example with CleanRip on a Wii) as a plain .iso or .ciso, then choose it above. " +
             "The launcher copies the game files into the Disc folder once; the image file isn't needed afterwards."));
         body.Controls.Add(Note("In the game, F10 opens the settings menu (resolution, picture shape, controls, audio) and F11 switches between fullscreen and a window."));

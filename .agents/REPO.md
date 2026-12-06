@@ -1,4 +1,4 @@
-# FrightWorks: UnMasked: shared notes for agents
+# FrightWorks: Unmasked: shared notes for agents
 
 Rules and facts every agent working on this repo needs, whichever tool it runs in.
 This file is public.
@@ -55,8 +55,8 @@ Windows x64 only for now.
 | `tools/` | Build, package and test scripts; `check-assets.py` (before every PR), `setup-agents.py` (skills link) |
 | `Disc/`, `game/`, `Play/`, `dist/`, `toolchain/`, `autotest/`, `build-logs/` | Git-ignored: disc files, build output, downloaded tools, work data |
 
-Some names still say "Re-Masked" (the launcher project, the exe names, the build and package scripts, `package-README.txt`).
-Renaming them is its own PR: the exe names are wired through the scripts, the launcher and the runtime cmake.
+The launcher is `FrightWorks-Unmasked-Launcher.exe` and the game `FrightWorks-Unmasked-Game.exe`, named like FrightWorks-no100f's.
+The exe names are wired through the build, package and test scripts, the launcher, `Play/Run with log.cmd` and the runtime's no-disc message: change them together.
 
 ## Rules
 
@@ -161,11 +161,11 @@ There is no smoke test, test kit or dev menu here yet (no100f has them); anythin
 ## Building
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\build-launcher.ps1      # launcher\publish\Scooby-Doo Re-Masked Launcher.exe
+powershell -ExecutionPolicy Bypass -File tools\build-launcher.ps1      # launcher\publish\FrightWorks-Unmasked-Launcher.exe
 # Extract your disc to Disc\DATA (the translation reads the game's code from it):
-& "launcher\publish\Scooby-Doo Re-Masked Launcher.exe" --extract "C:\path\to\game.iso" Disc\DATA
+& "launcher\publish\FrightWorks-Unmasked-Launcher.exe" --extract "C:\path\to\game.iso" Disc\DATA
 powershell -ExecutionPolicy Bypass -File tools\build-scooby.ps1        # full build -> Play\
-powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\ScoobyDooReMasked\ and the zip
+powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\FrightWorks-Unmasked\ and the zip
 ```
 
 - The first build downloads LLVM-MinGW, CMake, Ninja, SDL3, Dawn and a portable .NET 8 SDK into `toolchain\` and `wiicompiled\Dependencies\`; nothing is installed system-wide.
@@ -201,10 +201,12 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\Sc
 - Wii-only paths (NAND, IOS, WPAD) are still compiled in with their hooks disabled.
 
 **Launcher and packaging**
-- The launcher walks up to the folder holding `Play\Scooby-Doo Re-Masked.exe` (dev tree) or `data\` (release), so in the dev tree extracting a disc replaces the dev `Disc\DATA`.
-- `package-scooby.ps1` updates `dist\ScoobyDooReMasked` in place: it replaces program files only and keeps `data\Disc` and `data\UserData`, because a person may play from `dist`.
+- The launcher walks up to the folder holding `Play\FrightWorks-Unmasked-Game.exe` (dev tree) or `data\` (release), so in the dev tree extracting a disc replaces the dev `Disc\DATA`.
+- `package-scooby.ps1` updates `dist\FrightWorks-Unmasked` in place: it replaces program files only and keeps `data\Disc` and `data\UserData`, because a person may play from `dist`.
   `-Zip` stages a clean copy in a temp folder.
 - Portable layout (`data\portable.txt`): settings, saves, logs and mods in `data\UserData`, disc in `data\Disc\DATA`.
+- Without the marker the runtime uses installed-game folders (`runtime_config.h`): `%LOCALAPPDATA%\FrightWorks-Unmasked-Data`, `Saved Games\FrightWorks-Unmasked`, `Pictures` and `Videos\FrightWorks-Unmasked`; on Linux `~/.local/share/FrightWorks-Unmasked`.
+  FrightWorks-no100f's installed game uses `FrightWorks-Data`, `FrightWorks` and `WiiCompiled`: never share them, and give any future installer its own package ID (`FrightWorks-Unmasked`) for the same reason.
 
 **Diagnostics** (environment variables and log tags left in from the port)
 - `SCOOBY_TRACE_IO=1` (`[io]` completions, `[aram]` transfers), `[band]`, `[gpuvp]`, `[vpmap]`, `[mode]` and `[card]` lines (each capped per run).
@@ -214,7 +216,7 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\Sc
 
 A maintainer runs releases and publishes them.
 
-1. Version PR: `<Version>` in `launcher/ScoobyReMasked.Launcher.csproj` and the version in `tools/package-README.txt` if it names one.
+1. Version PR: `<Version>` in `version.props` at the root (the one place it is set: the launcher, the build ID and the zip's name, `FrightWorks-Unmasked-<ver>-Windows-x64.zip`, read it) and the version in `tools/package-README.txt` if it names one.
 2. After the merge, on a clean `main`: `tools/package-scooby.ps1 -Build -Zip`.
 3. Check the zip has no game data, saves or settings.
 4. `gh release create v<ver> --draft --target <full SHA>` with the zip and the notes.

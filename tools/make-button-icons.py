@@ -1,6 +1,6 @@
 """Builds the per-controller button prompt textures (Play/UserData/button_icons/<xbox|playstation|nintendo>).
 
-Re-Masked's prompts ("A Select", "B Back") are GameCube button pictures packed into the game's font texture. Each set
+The game's prompts ("A Select", "B Back") are GameCube button pictures packed into the game's font texture. Each set
 is that texture, upscaled 4x, with the A, B, X and Y buttons redrawn from Kenney's Input Prompts (CC0, tools/button-art)
 in their own spots, saved under the game texture's name. Aurora loads the set for the controller in use
 (texture_replacement.cpp, hle/input/pad.cpp). GameCube buttons map by position: A south, B east, X west, Y north.

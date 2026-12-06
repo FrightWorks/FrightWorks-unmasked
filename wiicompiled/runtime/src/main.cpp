@@ -1589,7 +1589,7 @@ int RuntimeMain(int argc, char** argv) {
             NetplaySession::SetStallHandler(&NetplayUi::OnSessionStall);
         }
         if (RuntimeConfigFile::DiscordPresenceEnabled() && !RuntimeConfigFile::DiscordClientId().empty()) {
-            DiscordPresence::Initialize(RuntimeConfigFile::DiscordClientId(), "Scooby-Doo: Re-Masked");
+            DiscordPresence::Initialize(RuntimeConfigFile::DiscordClientId(), "FrightWorks: Unmasked");
         }
         SystemBridge::Initialize();
         TranslatedFunctionRegistry::Finalize();

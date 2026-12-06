@@ -142,7 +142,9 @@ inline std::filesystem::path PathFromUtf8(std::string_view text) {
 }
 
 inline constexpr const char* kConfigFileName = "Config.toml";
-inline constexpr const char* kApplicationDirectoryName = "WiiCompiled";
+// The data folder without the portable marker everywhere but Windows (Linux: ~/.local/share/FrightWorks-Unmasked).
+// FrightWorks-no100f's is "WiiCompiled": the two games must not share it.
+inline constexpr const char* kApplicationDirectoryName = "FrightWorks-Unmasked";
 
 // Portable layout. A directory holding kPortableMarkerFileName is a portable root; every piece of
 // runtime user state (Config.toml, NAND, Cache, Logs) lives in <root>/UserData instead of
@@ -296,13 +298,13 @@ inline const std::optional<std::filesystem::path>& PortableRootDirectory() {
 }
 
 #ifdef _WIN32
-// FrightWorks without the portable marker is the installed game (Velopack, in %LOCALAPPDATA%\FrightWorks, which an
-// update replaces and an uninstall deletes, so nothing of the player's may live there): settings, logs, caches, the
-// extracted disc and mods go to %LOCALAPPDATA%\FrightWorks-Data, saves to Saved Games\FrightWorks (SavesDirectory),
-// F2 / F3 to Pictures\FrightWorks and Videos\FrightWorks (CaptureDirectory). launcher/DataPaths.cs uses the same
-// folders.
-inline constexpr const wchar_t* kInstalledDataDirectoryName = L"FrightWorks-Data";
-inline constexpr const wchar_t* kInstalledUserFolderName = L"FrightWorks";
+// Without the portable marker the game is an installed one (FrightWorks-no100f's Velopack layout; this game ships
+// portable only so far): settings, logs, caches, the extracted disc and mods go to
+// %LOCALAPPDATA%\FrightWorks-Unmasked-Data, saves to Saved Games\FrightWorks-Unmasked (SavesDirectory), F2 / F3 to
+// Pictures\FrightWorks-Unmasked and Videos\FrightWorks-Unmasked (CaptureDirectory). FrightWorks-no100f's installed
+// game uses the same names without "-Unmasked": the two games must not share them.
+inline constexpr const wchar_t* kInstalledDataDirectoryName = L"FrightWorks-Unmasked-Data";
+inline constexpr const wchar_t* kInstalledUserFolderName = L"FrightWorks-Unmasked";
 
 inline std::optional<std::filesystem::path> KnownFolder(REFKNOWNFOLDERID id) {
     PWSTR raw = nullptr;
@@ -357,7 +359,7 @@ inline void EnsureConfigFile() {
     }
     // Scooby-Doo! Unmasked defaults: borderless 1080p (2.25 x 480 lines; 4.5 = 4K, 0 = the screen's own
     // size), cinematic 2.39:1, 120 fps interpolation, HD textures on. The launcher writes the same keys.
-    output << "# Scooby-Doo: Re-Masked user configuration\n"
+    output << "# FrightWorks: Unmasked user configuration\n"
               "# paths.dvd_root is your Scooby-Doo! Unmasked (USA, G5DE78) extracted to a DATA folder; the\n"
               "# launcher's Game disc page fills it in from a .iso/.gcm/.ciso.\n\n"
               "[video]\n"
@@ -1407,7 +1409,8 @@ inline std::filesystem::path ResolvedDvdRoot() {
 }
 
 // The saves (MemoryCard, and NAND for Wii games): [paths] saves_dir when set (absolute, or relative to Config.toml's
-// folder; the launcher's Extras > Folders sets it), else Saved Games\FrightWorks when installed, else UserData\Saves.
+// folder; the launcher's Extras > Folders sets it), else Saved Games\FrightWorks-Unmasked when installed, else
+// UserData\Saves.
 inline std::filesystem::path SavesDirectory() {
     const std::string configured = Get().savesDir.value_or("");
     if (!configured.empty()) {
@@ -1468,9 +1471,9 @@ inline std::filesystem::path XdgUserDirectory(const char* name, const char* fall
 }
 #endif
 
-// F2 screenshots and F3 videos. Installed on Windows: Pictures\FrightWorks and Videos\FrightWorks. Without the portable
-// marker on Linux (the AppImage, whose own folder is read only): the same names under the XDG Pictures and Videos
-// folders (~/Pictures/FrightWorks when xdg-user-dirs isn't set up). Portable: Screenshots\ and Videos\ beside the
+// F2 screenshots and F3 videos. Installed on Windows: Pictures\FrightWorks-Unmasked and Videos\FrightWorks-Unmasked.
+// Without the portable marker on Linux: the same names under the XDG Pictures and Videos folders
+// (~/Pictures/FrightWorks-Unmasked when xdg-user-dirs isn't set up). Portable: Screenshots\ and Videos\ beside the
 // launcher (the folder above data\ in a release, the game's own folder in a source build).
 inline std::filesystem::path CaptureDirectory(bool videos) {
 #ifdef _WIN32
@@ -1483,7 +1486,7 @@ inline std::filesystem::path CaptureDirectory(bool videos) {
     if (!PortableRootDirectory()) {
         const auto folder = videos ? XdgUserDirectory("VIDEOS", "Videos") : XdgUserDirectory("PICTURES", "Pictures");
         if (!folder.empty()) {
-            return folder / "FrightWorks";
+            return folder / "FrightWorks-Unmasked";
         }
     }
 #endif
@@ -1495,16 +1498,16 @@ inline std::filesystem::path CaptureDirectory(bool videos) {
     return root / (videos ? "Videos" : "Screenshots");
 }
 
-// CaptureDirectory as the game's notices name it, ending in a separator (Videos\, Pictures\FrightWorks\, ...; forward
-// slashes on Linux).
+// CaptureDirectory as the game's notices name it, ending in a separator (Videos\, Pictures\FrightWorks-Unmasked\,
+// ...; forward slashes on Linux).
 inline std::string CaptureDirectoryLabel(bool videos) {
     if (PortableRootDirectory()) {
         return videos ? "Videos\\" : "Screenshots\\";
     }
 #ifdef _WIN32
-    return videos ? "Videos\\FrightWorks\\" : "Pictures\\FrightWorks\\";
+    return videos ? "Videos\\FrightWorks-Unmasked\\" : "Pictures\\FrightWorks-Unmasked\\";
 #else
-    return videos ? "Videos/FrightWorks/" : "Pictures/FrightWorks/";
+    return videos ? "Videos/FrightWorks-Unmasked/" : "Pictures/FrightWorks-Unmasked/";
 #endif
 }
 

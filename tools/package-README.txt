@@ -1,10 +1,10 @@
-SCOOBY-DOO: RE-MASKED
+FRIGHTWORKS: UNMASKED
 A PC port of Scooby-Doo! Unmasked (GameCube, USA) with widescreen, up to 4K and 120 fps. Made by JosiahG.
 
 You need your own copy of the game: a dump of the USA GameCube disc (G5DE78) as a .iso, .gcm or .ciso file.
 No game data is included.
 
-1. Run "Scooby-Doo Re-Masked.exe". It's the only program you need to open.
+1. Run "FrightWorks-Unmasked-Launcher.exe". It's the only program you need to open.
 2. On the Play page choose your disc image. The game files are copied into the data folder once
    (the image file is not needed afterwards).
 3. Pick display options on the Display page, then press PLAY.

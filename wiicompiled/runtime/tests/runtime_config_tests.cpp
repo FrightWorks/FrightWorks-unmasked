@@ -130,11 +130,11 @@ int main(int argc, char** argv) {
         // Only checked where this test isn't run beside a portable marker (then it names the Screenshots and Videos folders).
         if (!RuntimeConfigFile::PortableRootDirectory()) {
 #ifdef _WIN32
-            const bool labelsRight = RuntimeConfigFile::CaptureDirectoryLabel(false) == "Pictures\\FrightWorks\\" &&
-                                     RuntimeConfigFile::CaptureDirectoryLabel(true) == "Videos\\FrightWorks\\";
+            const bool labelsRight = RuntimeConfigFile::CaptureDirectoryLabel(false) == "Pictures\\FrightWorks-Unmasked\\" &&
+                                     RuntimeConfigFile::CaptureDirectoryLabel(true) == "Videos\\FrightWorks-Unmasked\\";
 #elif !defined(__APPLE__) && !defined(__ANDROID__)
-            const bool labelsRight = RuntimeConfigFile::CaptureDirectoryLabel(false) == "Pictures/FrightWorks/" &&
-                                     RuntimeConfigFile::CaptureDirectoryLabel(true) == "Videos/FrightWorks/";
+            const bool labelsRight = RuntimeConfigFile::CaptureDirectoryLabel(false) == "Pictures/FrightWorks-Unmasked/" &&
+                                     RuntimeConfigFile::CaptureDirectoryLabel(true) == "Videos/FrightWorks-Unmasked/";
 #else
             const bool labelsRight = true;
 #endif
