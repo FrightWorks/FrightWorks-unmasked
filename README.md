@@ -38,10 +38,9 @@ You need **Windows 10 or 11 (64-bit)** and your own dump of **Scooby-Doo! Unmask
 ![The launcher](image.png)
 
 1. Download the latest release and unzip it anywhere.
-2. Open **`FrightWorks-Unmasked-Launcher.exe`**, the only program you need to open.
-3. On the **Play** page choose your disc image. The game files are copied into the `data` folder once; the image
+2. Open **`FrightWorks-Unmasked-Launcher.exe`**, the only program you need to open, and press **Play**.
+3. The first time, it asks for your disc image. The game files are copied into the `data` folder once; the image
    file isn't needed afterwards.
-4. Pick display options on the **Display** page and press **PLAY**.
 
 In game, **F10** opens the settings menu (resolution, picture shape, frame rate, controls, audio) and **F11**
 switches between fullscreen and a window.
@@ -66,11 +65,11 @@ settings are kept.
 ## Building from source
 
 Windows 10/11 x64 with **Python 3** and **Git** on PATH. Everything else (LLVM-MinGW, CMake, Ninja, SDL3, Dawn, the
-.NET 8 SDK) is downloaded into the repository's `toolchain\` and `wiicompiled\Dependencies\` folders on the first
+.NET 10 SDK) is downloaded into the repository's `toolchain\` and `wiicompiled\Dependencies\` folders on the first
 build; nothing is installed system-wide.
 
 ```powershell
-git clone https://github.com/FrightWorks/FrightWorks-unmasked
+git clone --recurse-submodules https://github.com/FrightWorks/FrightWorks-unmasked
 cd FrightWorks-unmasked
 powershell -ExecutionPolicy Bypass -File tools\build-launcher.ps1
 # Extract your disc image to Disc\DATA (the translation reads the game's code from it):
@@ -92,7 +91,8 @@ the technical notes: how the logic modules, the GameCube DVD, card and audio pat
 | `wiicompiled/runtime` | Runtime and GameCube SDK HLE (OS, DVD, card, PAD, AX audio, VI, GX) |
 | `wiicompiled/aurora-main` | Aurora: GameCube GX on WebGPU (Dawn / Direct3D 12) |
 | `wiicompiled/projects/scooby` | This game's project: symbols, function map, address remaps, logic-module tools |
-| `launcher` | The launcher (C# WinForms): disc setup, display options, controls, mods |
+| `launcher` | The launcher ([FrightWorks-launcher](https://github.com/FrightWorks/FrightWorks-launcher), a submodule): disc setup, settings, controls, mods, updates |
+| `launcher-game` | This game's settings for the launcher: names, folders, disc, credits |
 | `tools` | Build, package and test scripts |
 
 ## Credits
