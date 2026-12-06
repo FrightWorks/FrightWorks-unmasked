@@ -216,7 +216,7 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\Fr
 
 A maintainer runs releases and publishes them.
 
-1. Version PR: `<Version>` in `launcher/FrightWorks.Launcher.csproj` (it names the zip, `FrightWorks-Unmasked-<ver>-Windows-x64.zip`) and the version in `tools/package-README.txt` if it names one.
+1. Version PR: `<Version>` in `version.props` at the root (the one place it is set: the launcher, the build ID and the zip's name, `FrightWorks-Unmasked-<ver>-Windows-x64.zip`, read it) and the version in `tools/package-README.txt` if it names one.
 2. After the merge, on a clean `main`: `tools/package-scooby.ps1 -Build -Zip`.
 3. Check the zip has no game data, saves or settings.
 4. `gh release create v<ver> --draft --target <full SHA>` with the zip and the notes.

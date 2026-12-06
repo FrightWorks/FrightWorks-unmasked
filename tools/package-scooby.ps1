@@ -2,7 +2,7 @@
 # and data\ with the game (FrightWorks-Unmasked-Game.exe) and its runtime files. No disc data.
 #   powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 [-Build] [-Zip]
 # -Build first rebuilds the game (build-scooby.ps1 -SkipTools -LogicLevels all) and the launcher.
-# -Zip also writes dist\FrightWorks-Unmasked-<ver>-Windows-x64.zip (<ver>: <Version> in the launcher's csproj) from a
+# -Zip also writes dist\FrightWorks-Unmasked-<ver>-Windows-x64.zip (<ver>: <Version> in version.props) from a
 # clean copy (never the player's disc, saves or settings).
 # Updating dist in place only replaces program files: data\Disc and data\UserData (saves, Config.toml, mods) are kept,
 # so a disc set up there by the launcher survives a repackage. An old Play\ layout is moved into data\ first, and a
@@ -59,9 +59,8 @@ Stage $dist
 $size = [math]::Round((Get-ChildItem -LiteralPath $dist -Recurse -File | ? FullName -notmatch '\\data\\(Disc|UserData)\\' | Measure-Object Length -Sum).Sum / 1MB)
 Write-Host "DONE: $dist ($size MB of program files; data\Disc and data\UserData left as they were)"
 if ($Zip) {
-    $csproj = Get-ChildItem "$root\launcher\*.csproj" | Sort-Object Name | Select-Object -First 1
-    $version = ([xml](Get-Content -Raw -LiteralPath $csproj.FullName)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-    if (-not $version) { throw "no <Version> in $($csproj.Name)" }
+    $version = ([xml](Get-Content -Raw -LiteralPath "$root\version.props")).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+    if (-not $version) { throw "no <Version> in version.props" }
     $clean = Join-Path $env:TEMP "FrightWorks-Unmasked-zip\FrightWorks-Unmasked"
     Remove-Item -Recurse -Force (Split-Path $clean) -ErrorAction SilentlyContinue
     Stage $clean

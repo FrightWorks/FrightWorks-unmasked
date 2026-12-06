@@ -1,0 +1,7 @@
+<Project>
+  <!-- The FrightWorks: Unmasked version, the one place it is set: the release (tag v<Version>, the zip's name), the
+       build ID (wiicompiled/runtime/cmake/build_info.cmake) and the launcher, which imports this file. -->
+  <PropertyGroup>
+    <Version>1.0.1</Version>
+  </PropertyGroup>
+</Project>
