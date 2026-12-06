@@ -5,8 +5,8 @@
 # for uncommitted changes, a short hash of `git diff HEAD` (two builds with different edits get different IDs).
 # A build of a clean checkout at the tag v<version> is a release: its ID is just the version.
 set(version "0.0.0")
-# The launcher's project file, whatever its name (ScoobyReMasked.Launcher.csproj today; FrightWorks-no100f's launcher is
-# FrightWorks.Launcher.csproj): the first launcher/*.csproj that has a <Version>.
+# The launcher's project file, whatever its name (FrightWorks.Launcher.csproj today): the first launcher/*.csproj
+# that has a <Version>.
 file(GLOB launcher_projects "${REPO}/launcher/*.csproj")
 list(SORT launcher_projects)
 foreach(project IN LISTS launcher_projects)

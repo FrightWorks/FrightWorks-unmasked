@@ -1,4 +1,4 @@
-# Starts Play\Scooby-Doo Re-Masked.exe, waits, saves a PNG of the game window only (PrintWindow, no desktop input), stops it.
+# Starts Play\FrightWorks-Unmasked-Game.exe, waits, saves a PNG of the game window only (PrintWindow, no desktop input), stops it.
 # Usage: capture-window.ps1 [-Seconds 20] [-Out <png>]
 param([int]$Seconds = 20, [string]$Out = '')
 $root = Split-Path -Parent $PSScriptRoot
@@ -26,7 +26,7 @@ public static class Win {
 }
 "@
 [Win]::SetProcessDPIAware() | Out-Null
-$p = Start-Process (Join-Path $root 'Play\Scooby-Doo Re-Masked.exe') -WorkingDirectory (Join-Path $root 'Play') -PassThru `
+$p = Start-Process (Join-Path $root 'Play\FrightWorks-Unmasked-Game.exe') -WorkingDirectory (Join-Path $root 'Play') -PassThru `
     -RedirectStandardOutput (Join-Path $root 'autotest\capture.log') -RedirectStandardError (Join-Path $root 'autotest\capture.err.log')
 Start-Sleep -Seconds $Seconds
 $p.Refresh()

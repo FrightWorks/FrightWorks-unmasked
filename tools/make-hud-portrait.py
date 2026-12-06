@@ -1,6 +1,6 @@
 """Replaces the HUD/pause Scooby portrait (a 32x32 picture in the game) with the launcher's Scooby picture.
 
-    python tools/make-hud-portrait.py [--out Play/UserData/texture_replacements/ReMasked]
+    python tools/make-hud-portrait.py [--out Play/UserData/texture_replacements/Unmasked]
 """
 import argparse
 import os
@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORTRAIT = "tex1_32x32_558883f9f635a36c_6.png"
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--out", default=os.path.join(ROOT, "Play", "UserData", "texture_replacements", "ReMasked"))
+ap.add_argument("--out", default=os.path.join(ROOT, "Play", "UserData", "texture_replacements", "Unmasked"))
 a = ap.parse_args()
 pic = Image.open(os.path.join(ROOT, "launcher", "scooby.png")).convert("RGBA")
 side = max(pic.size)

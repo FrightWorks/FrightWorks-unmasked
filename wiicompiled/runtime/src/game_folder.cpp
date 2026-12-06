@@ -26,10 +26,10 @@ bool IsExtractedDisc(const fs::path& path) {
 }
 
 #if defined(_WIN32)
-constexpr const wchar_t* kTitle = L"Scooby-Doo: Re-Masked";
+constexpr const wchar_t* kTitle = L"FrightWorks: Unmasked";
 
 constexpr const wchar_t* kSteps =
-    L"Scooby-Doo: Re-Masked runs your own copy of Scooby-Doo! Unmasked (USA, G5DE78, GameCube). "
+    L"FrightWorks: Unmasked runs your own copy of Scooby-Doo! Unmasked (USA, G5DE78, GameCube). "
     L"Extract it once with Dolphin:\n\n"
     L"1. Open Dolphin on this computer and find Scooby-Doo! Unmasked in the game list.\n"
     L"2. Right-click it, choose Properties, then the Filesystem tab.\n"
@@ -174,7 +174,7 @@ bool EnsureConfigured() {
             RuntimeConfigFile::PathToUtf8(RuntimeConfigFile::ResolvedDvdRoot()).c_str());
     if (!RuntimeConfigFile::StartedByRecompLauncher()) {
         const std::string message = problem + "\n\nStart FrightWorks from its launcher and choose your disc there.";
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FrightWorks: UnMasked", message.c_str(), nullptr);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FrightWorks: Unmasked", message.c_str(), nullptr);
     }
     return false;
 #endif

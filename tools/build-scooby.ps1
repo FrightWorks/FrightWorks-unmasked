@@ -1,4 +1,4 @@
-# One-shot Scooby-Doo: Re-Masked build: portable tools -> pinned dependencies -> translate -> configure -> compile.
+# One-shot FrightWorks: Unmasked build: portable tools -> pinned dependencies -> translate -> configure -> compile.
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File <project>\tools\build-scooby.ps1
 # Everything it downloads is the pinned set WiiCompiled build scripts (wiicompiled\buildtools) fetch (llvm-mingw, CMake,
 # Ninja, SDL3, Dawn and the other Dependencies/ trees); nothing else is installed. Logs: <project>\build-logs\.
@@ -143,13 +143,20 @@ Invoke-Step 'configure' $cmake $configure $wc
 if ($ConfigureOnly) { Set-Status 'configure only: done'; exit 0 }
 Invoke-Step 'compile' $cmake @('--build', $build, '--target', 'WiiCompiled', '--parallel', "$Jobs") $wc
 Set-Status "DONE: $build\WiiCompiled.exe"
-$playExe = Join-Path $root 'Play\Scooby-Doo Re-Masked.exe'
-# Only the game running from Play\ holds the file; the launcher shares its process name.
-Get-Process 'Scooby-Doo Re-Masked' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $playExe } | Stop-Process -Force
+$playExe = Join-Path $root 'Play\FrightWorks-Unmasked-Game.exe'
+# Only the game running from Play\ holds the file.
+Get-Process 'FrightWorks-Unmasked-Game' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $playExe } | Stop-Process -Force
 Start-Sleep -Seconds 1
 Copy-Item -LiteralPath (Join-Path $build 'WiiCompiled.exe') -Destination $playExe -Force
+# The game's name up to 1.0.1: a Play\ built before the rename still has it, and it would be the stale one.
+$oldExe = Join-Path $root 'Play\Scooby-Doo Re-Masked.exe'
+if (Test-Path -LiteralPath $oldExe) {
+    Get-Process 'Scooby-Doo Re-Masked' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $oldExe } | Stop-Process -Force
+    Start-Sleep -Seconds 1
+    Remove-Item -LiteralPath $oldExe -Force
+}
 # The runtime DLLs (SDL3, Dawn, DXC, libc++ ...) and Dolphin's free dsp_coef.bin sit next to the build output.
 Get-ChildItem -LiteralPath $build -File | Where-Object { $_.Extension -eq '.dll' -or $_.Name -eq 'dsp_coef.bin' } |
     Copy-Item -Destination (Join-Path $root 'Play') -Force
-Set-Status 'copied to Play\Scooby-Doo Re-Masked.exe (+ runtime DLLs)'
+Set-Status 'copied to Play\FrightWorks-Unmasked-Game.exe (+ runtime DLLs)'
 

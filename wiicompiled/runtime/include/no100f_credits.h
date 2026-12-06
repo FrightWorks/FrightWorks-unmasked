@@ -3,7 +3,7 @@
 #include <iterator>
 #include <string>
 
-// Who made FrightWorks: UnMasked, as the game shows it (F10 About, the pill on the game's credits). The interface is
+// Who made FrightWorks: Unmasked, as the game shows it (F10 About, the pill on the game's credits). The interface is
 // FrightWorks-no100f's (shared overlay code reads it). Keep it in step with the README's Credits.
 namespace no100f_credits {
 

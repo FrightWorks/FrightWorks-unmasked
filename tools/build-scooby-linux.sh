@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Native Linux (x86_64) build of FrightWorks: UnMasked: portable tools -> logic overlay -> translate -> configure ->
+# Native Linux (x86_64) build of FrightWorks: Unmasked: portable tools -> logic overlay -> translate -> configure ->
 # compile -> stage Play/. The Linux counterpart of tools/build-scooby.ps1 (adapted from FrightWorks-no100f's
 # tools/build-no100f-linux.sh). Needs clang, ninja, python3 and curl on PATH; CMake and the .NET 10 SDK are downloaded
 # into toolchain/ (nothing system-wide).
@@ -7,7 +7,7 @@
 # FRIGHTWORKS_JOBS=<n> limits the parallel jobs (default: all cores). LOGIC_LEVELS=MAINMENU,W1L1 translates only those
 # levels' logic modules (test builds; a playable build needs all).
 # The disc image is only needed the first time (it is extracted to Disc/DATA). The game ends up in
-# "Play/Scooby-Doo Re-Masked", with settings, saves and logs in Play/UserData (Play/portable.txt is the marker).
+# "Play/FrightWorks-Unmasked-Game", with settings, saves and logs in Play/UserData (Play/portable.txt is the marker).
 # There is no Linux launcher yet: run the game directly.
 set -euo pipefail
 
@@ -17,7 +17,7 @@ toolchain="$root/toolchain"
 logs="$root/build-logs"
 build="$wc/native-build-linux"
 play="$root/Play"
-exe_name="Scooby-Doo Re-Masked"
+exe_name="FrightWorks-Unmasked-Game"
 jobs="${FRIGHTWORKS_JOBS:-$(nproc)}"  # FRIGHTWORKS_JOBS caps the parallel jobs (the translator and the compiler)
 logic_levels="${LOGIC_LEVELS:-all}"
 mkdir -p "$logs"

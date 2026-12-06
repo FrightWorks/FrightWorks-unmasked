@@ -6,7 +6,7 @@ param([int]$Seconds = 40, [string[]]$Levels = @(), [int]$Every = 0)
 $ErrorActionPreference = 'Stop'
 $Levels = @($Levels | % { $_ -split "," } | ? { $_ })  # -File passes "A,B" as one string
 $root = Split-Path -Parent $PSScriptRoot
-$exe = Join-Path $root 'Play\Scooby-Doo Re-Masked.exe'
+$exe = Join-Path $root 'Play\FrightWorks-Unmasked-Game.exe'
 $files = Join-Path $root 'Disc\DATA\files'
 $mod = Join-Path $root 'Play\UserData\mods\zz-level-sweep'
 $out = Join-Path $root ("autotest\level-sweep-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))

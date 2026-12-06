@@ -1644,7 +1644,7 @@ void DrawExitPrompt() {
 }
 
 // F1 opens the project page. F2 saves the next game frame (without the overlay) as a PNG in
-// RuntimeConfigFile::CaptureDirectory: Pictures\FrightWorks (Linux: ~/Pictures/FrightWorks) when installed, else
+// RuntimeConfigFile::CaptureDirectory: Pictures\FrightWorks-Unmasked (Linux: ~/Pictures/FrightWorks-Unmasked) when installed, else
 // Screenshots\ beside the launcher.
 constexpr const char* kProjectUrl = "https://github.com/FrightWorks/FrightWorks-unmasked";
 std::string g_noticeText;
@@ -1810,7 +1810,7 @@ void StepPage(int direction) {
 }
 
 void DrawAboutPage() {
-    MenuRows::Section("FrightWorks: UnMasked");
+    MenuRows::Section("FrightWorks: Unmasked");
     MenuRows::Note(no100f_credits::Line().c_str());
     MenuRows::Note("A native PC port of Scooby-Doo! Unmasked (GameCube), built on WiiCompiled and Aurora. It runs "
                    "your own copy of the game.");
@@ -1833,7 +1833,7 @@ void DrawAboutPage() {
         MenuRows::Note("Developer tools are on: F8 opens the dev menu, F3 records a video.");
     }
     MenuRows::Section("Keys");
-    // Pictures\FrightWorks (Windows) or Pictures/FrightWorks (Linux) when installed.
+    // Pictures\FrightWorks-Unmasked (Windows) or Pictures/FrightWorks-Unmasked (Linux) when installed.
     static const std::string screenshotHint = [] {
         if (RuntimeConfigFile::PortableRootDirectory()) {
             return std::string("Screenshot (Screenshots folder beside the launcher)");

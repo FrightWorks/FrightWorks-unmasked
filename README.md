@@ -1,4 +1,4 @@
-# FrightWorks: UnMasked
+# FrightWorks: Unmasked
 
 A statically recompiled PC port of **Scooby-Doo! Unmasked** (GameCube, 2005). The game's PowerPC code is translated
 ahead of time to C++ with [WiiCompiled](https://github.com/patchzyy/Wiicompiled) and compiled into a Windows program,
@@ -38,7 +38,7 @@ You need **Windows 10 or 11 (64-bit)** and your own dump of **Scooby-Doo! Unmask
 ![The launcher](image.png)
 
 1. Download the latest release and unzip it anywhere.
-2. Open **`Scooby-Doo Re-Masked.exe`**, the only program you need to open.
+2. Open **`FrightWorks-Unmasked-Launcher.exe`**, the only program you need to open.
 3. On the **Play** page choose your disc image. The game files are copied into the `data` folder once; the image
    file isn't needed afterwards.
 4. Pick display options on the **Display** page and press **PLAY**.
@@ -70,17 +70,17 @@ Windows 10/11 x64 with **Python 3** and **Git** on PATH. Everything else (LLVM-M
 build; nothing is installed system-wide.
 
 ```powershell
-git clone https://github.com/josiahg2502-glitch/Scooby-Doo-ReMasked
-cd Scooby-Doo-ReMasked
+git clone https://github.com/FrightWorks/FrightWorks-unmasked
+cd FrightWorks-unmasked
 powershell -ExecutionPolicy Bypass -File tools\build-launcher.ps1
 # Extract your disc image to Disc\DATA (the translation reads the game's code from it):
-& "launcher\publish\Scooby-Doo Re-Masked Launcher.exe" --extract "C:\path\to\Scooby-Doo Unmasked.iso" Disc\DATA
+& "launcher\publish\FrightWorks-Unmasked-Launcher.exe" --extract "C:\path\to\Scooby-Doo Unmasked.iso" Disc\DATA
 powershell -ExecutionPolicy Bypass -File tools\build-scooby.ps1
 powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip
 ```
 
 `build-scooby.ps1` translates the game (about 28,000 functions) and compiles it; the first build takes a while.
-The game lands in `Play\`, and `package-scooby.ps1` assembles `dist\ScoobyDooReMasked\` (and `-Zip` the release
+The game lands in `Play\`, and `package-scooby.ps1` assembles `dist\FrightWorks-Unmasked\` (and `-Zip` the release
 zip). Build logs are in `build-logs\`. [`.agents/REPO.md`](.agents/REPO.md) has the rules for contributors and
 the technical notes: how the logic modules, the GameCube DVD, card and audio paths, and packaging work.
 

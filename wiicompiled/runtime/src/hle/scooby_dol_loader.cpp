@@ -1,4 +1,4 @@
-// Scooby-Doo: Re-Masked: the game's code and data sections come from the player's own disc, never from this exe.
+// FrightWorks: Unmasked: the game's code and data sections come from the player's own disc, never from this exe.
 //
 // The translation was built from main_logic.dol: the disc's sys/main.dol plus every runtime-loaded logic module (the
 // relocatable ELF objects inside each level's .ghr), pre-relocated into text section 2 at 0x81800000, with the
@@ -190,7 +190,7 @@ Bytes BuildLogicDol(const fs::path& disc) {
 
 [[noreturn]] void Fail(const std::string& message) {
     RT_LOG(RT_TAG_RUNTIME) << "[disc] " << message << std::endl;
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Scooby-Doo: Re-Masked", message.c_str(), nullptr);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FrightWorks: Unmasked", message.c_str(), nullptr);
     std::exit(1);
 }
 
@@ -203,7 +203,7 @@ extern "C" void InitializeDataSections() {
 
     const fs::path disc = RuntimeConfigFile::ResolvedDvdRoot();
     if (disc.empty() || !fs::exists(disc / "sys" / "main.dol"))
-        Fail("No game disc is set up. Open \"Scooby-Doo Re-Masked.exe\" (the launcher) and choose your "
+        Fail("No game disc is set up. Open \"FrightWorks-Unmasked-Launcher.exe\" and choose your "
              "Scooby-Doo! Unmasked (USA, GameCube) disc image.");
 
     const fs::path cache = disc / "sys" / "main_logic.dol";

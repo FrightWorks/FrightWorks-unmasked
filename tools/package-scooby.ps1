@@ -1,35 +1,46 @@
-# Assembles dist\ScoobyDooReMasked: one exe on top (the launcher, named "Scooby-Doo Re-Masked.exe"), README.txt, and
-# data\ with the game's runtime files. No disc data.
+# Assembles dist\FrightWorks-Unmasked: one exe on top (the launcher, FrightWorks-Unmasked-Launcher.exe), README.txt,
+# and data\ with the game (FrightWorks-Unmasked-Game.exe) and its runtime files. No disc data.
 #   powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 [-Build] [-Zip]
 # -Build first rebuilds the game (build-scooby.ps1 -SkipTools -LogicLevels all) and the launcher.
-# -Zip also writes dist\ScoobyDooReMasked.zip from a clean copy (never the player's disc, saves or settings).
+# -Zip also writes dist\FrightWorks-Unmasked-<ver>-Windows-x64.zip (<ver>: <Version> in the launcher's csproj) from a
+# clean copy (never the player's disc, saves or settings).
 # Updating dist in place only replaces program files: data\Disc and data\UserData (saves, Config.toml, mods) are kept,
-# so a disc set up there by the launcher survives a repackage. An old Play\ layout is moved into data\ first.
+# so a disc set up there by the launcher survives a repackage. An old Play\ layout is moved into data\ first, and a
+# dist\ScoobyDooReMasked from before the rename becomes dist\FrightWorks-Unmasked.
 [CmdletBinding()] param([switch]$Build, [switch]$Zip)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$launcher = "$root\launcher\publish\Scooby-Doo Re-Masked Launcher.exe"
+$launcherName = 'FrightWorks-Unmasked-Launcher.exe'
+$gameName = 'FrightWorks-Unmasked-Game.exe'
+$launcher = "$root\launcher\publish\$launcherName"
 if ($Build) { & "$PSScriptRoot\build-scooby.ps1" -SkipTools -LogicLevels all; & "$PSScriptRoot\build-launcher.ps1" }
 elseif (-not (Test-Path -LiteralPath $launcher)) { & "$PSScriptRoot\build-launcher.ps1" }
 
 # Program files only: what a new download replaces.
 function Stage([string]$to) {
     New-Item -ItemType Directory -Force "$to\data\UserData\mods" | Out-Null
-    Copy-Item -LiteralPath $launcher -Destination "$to\Scooby-Doo Re-Masked.exe" -Force
+    Copy-Item -LiteralPath $launcher -Destination "$to\$launcherName" -Force
     Copy-Item -LiteralPath "$PSScriptRoot\package-README.txt" -Destination "$to\README.txt" -Force
-    foreach ($f in 'Scooby-Doo Re-Masked.exe', '*.dll', 'dsp_coef.bin', 'initial_pipeline_cache.db', 'portable.txt') {
+    foreach ($f in $gameName, '*.dll', 'dsp_coef.bin', 'initial_pipeline_cache.db', 'portable.txt') {
         if (Test-Path "$root\Play\$f") { Copy-Item "$root\Play\$f" "$to\data" -Force }
     }
     # Button prompts per controller (tools\make-button-icons.py, made from a texture dump into Play) and the HUD
-    # portrait (tools\make-hud-portrait.py): replaced whole on every update.
+    # portrait (tools\make-hud-portrait.py): replaced whole on every update. texture_replacements\ReMasked is the
+    # portrait's folder before the rename.
     if (-not (Test-Path "$root\Play\UserData\button_icons")) { throw "Play\UserData\button_icons is missing (tools\make-button-icons.py)" }
-    Remove-Item -Recurse -Force "$to\data\UserData\button_icons", "$to\data\UserData\texture_replacements\ReMasked" -ErrorAction SilentlyContinue
+    Remove-Item -Recurse -Force "$to\data\UserData\button_icons", "$to\data\UserData\texture_replacements\Unmasked",
+        "$to\data\UserData\texture_replacements\ReMasked" -ErrorAction SilentlyContinue
     Copy-Item -Recurse "$root\Play\UserData\button_icons" "$to\data\UserData\button_icons"
-    python "$PSScriptRoot\make-hud-portrait.py" --out "$to\data\UserData\texture_replacements\ReMasked"
+    python "$PSScriptRoot\make-hud-portrait.py" --out "$to\data\UserData\texture_replacements\Unmasked"
     if ($LASTEXITCODE -ne 0) { throw "make-hud-portrait.py failed" }
 }
 
-$dist = "$root\dist\ScoobyDooReMasked"
+$dist = "$root\dist\FrightWorks-Unmasked"
+# The names before the rename: the folder, and both exes (the launcher on top and the game in data\ were both
+# "Scooby-Doo Re-Masked.exe").
+$oldDist = "$root\dist\ScoobyDooReMasked"
+if ((Test-Path -LiteralPath $oldDist) -and -not (Test-Path -LiteralPath $dist)) { Move-Item -LiteralPath $oldDist $dist }
+Remove-Item -Force "$dist\Scooby-Doo Re-Masked.exe", "$dist\data\Scooby-Doo Re-Masked.exe" -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $dist | Out-Null
 # Old layout (Play\ + Disc\ + "...Launcher.exe"): keep the player's UserData and disc, drop the rest.
 if (Test-Path "$dist\Play") {
@@ -48,14 +59,18 @@ Stage $dist
 $size = [math]::Round((Get-ChildItem -LiteralPath $dist -Recurse -File | ? FullName -notmatch '\\data\\(Disc|UserData)\\' | Measure-Object Length -Sum).Sum / 1MB)
 Write-Host "DONE: $dist ($size MB of program files; data\Disc and data\UserData left as they were)"
 if ($Zip) {
-    $clean = Join-Path $env:TEMP "ScoobyDooReMasked-zip\ScoobyDooReMasked"
+    $csproj = Get-ChildItem "$root\launcher\*.csproj" | Sort-Object Name | Select-Object -First 1
+    $version = ([xml](Get-Content -Raw -LiteralPath $csproj.FullName)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+    if (-not $version) { throw "no <Version> in $($csproj.Name)" }
+    $clean = Join-Path $env:TEMP "FrightWorks-Unmasked-zip\FrightWorks-Unmasked"
     Remove-Item -Recurse -Force (Split-Path $clean) -ErrorAction SilentlyContinue
     Stage $clean
     # Entries with forward slashes (Compress-Archive in Windows PowerShell 5.1 writes backslashes, which some
     # unzip tools reject).
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-    $zipPath = "$root\dist\ScoobyDooReMasked.zip"
+    $zipPath = "$root\dist\FrightWorks-Unmasked-$version-Windows-x64.zip"
     Remove-Item -LiteralPath $zipPath -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath "$root\dist\ScoobyDooReMasked.zip" -ErrorAction SilentlyContinue  # the name before the rename
     $archive = [IO.Compression.ZipFile]::Open($zipPath, 'Create')
     try {
         $base = Split-Path $clean
@@ -63,8 +78,8 @@ if ($Zip) {
             $name = $f.FullName.Substring($base.Length + 1).Replace('\', '/')
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $f.FullName, $name, 'Optimal') | Out-Null
         }
-        $archive.CreateEntry('ScoobyDooReMasked/data/UserData/mods/') | Out-Null  # keep the empty mods folder
+        $archive.CreateEntry('FrightWorks-Unmasked/data/UserData/mods/') | Out-Null  # keep the empty mods folder
     } finally { $archive.Dispose() }
     Remove-Item -Recurse -Force (Split-Path $clean)
-    Write-Host "DONE: $root\dist\ScoobyDooReMasked.zip"
+    Write-Host "DONE: $zipPath"
 }
