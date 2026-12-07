@@ -64,6 +64,9 @@ The exe names are wired through the build, package and test scripts, `launcher-g
 Without a disc set up the game opens on its setup screen instead (ported from FrightWorks-no100f): `GameFolder::Check` in `main.cpp` decides, before anything reads the disc.
 `game_setup.cpp` runs the screen: a disc image goes to the helper's `--prepare` (`launcher_helper.cpp` finds the helper), a folder Dolphin extracted goes to `GameFolder::Use`, and the page is drawn by `settings_overlay.cpp` (`ShowSetupScreen`).
 Once the disc is set up the game shuts down as for Quit and starts itself again (`game_restart.cpp`, `UNMASKED_RESTART_AFTER`).
+A choice made with a controller opens the overlay's own file browser (`file_browser.cpp`, drawn by `settings_overlay.cpp`), modelled on the launcher's `ControllerDialogs.cs`: drives are tabs (LB / RB), A opens or chooses, X goes up, B backs out; the mouse and keyboard keep the system's dialog, which a pad can't drive.
+Folders are read on a thread of their own, so a network drive that's gone doesn't stall the screen.
+To test it with scripted keys, send real scan codes (SendInput with the extended-key flag for the arrows): .NET's `SendKeys` arrows don't reach the menu.
 
 ## Rules
 

@@ -10,7 +10,7 @@ namespace GameSetup {
 
 struct State {
     bool helperFound = false;  // the helper is beside the game: images can be set up
-    bool choosing = false;     // the system's file or folder dialog is open
+    bool choosing = false;     // a file or folder dialog (or the controller browser) is open
     bool working = false;      // the helper is setting up an image
     float fraction = 0.0f;     // of the work, while it runs
     std::string progress;      // what it is doing, while it runs
@@ -21,10 +21,11 @@ struct State {
 
 State Get();
 
-// The system's file dialog for a disc image (.iso, .gcm, .ciso), then the helper sets it up.
-void ChooseImage();
-// The system's folder dialog for a folder Dolphin extracted the disc to.
-void ChooseFolder();
+// A disc image (.iso, .gcm, .ciso), then the helper sets it up. `pad`: the choice came from a controller, so the
+// overlay's browser (file_browser.h) opens instead of the system's file dialog, which a pad can't drive.
+void ChooseImage(bool pad);
+// A folder Dolphin extracted the disc to; `pad` as for ChooseImage.
+void ChooseFolder(bool pad);
 
 // Shows the setup screen until the disc is set up, after aurora_initialize and before the game's code is loaded.
 // `problem`: GameFolder::Check's. True when the game should start again (GameRestart). Where the game can't restart

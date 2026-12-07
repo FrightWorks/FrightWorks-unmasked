@@ -1,6 +1,7 @@
 #include "game_setup.h"
 
 #include "aurora_events.h"
+#include "file_browser.h"
 #include "game_folder.h"
 #include "game_restart.h"
 #include "hle_stubs.h"
@@ -62,12 +63,30 @@ void SDLCALL Picked(void* userdata, const char* const* files, int) {
     S().picked.emplace(pick, std::string(files[0]));
 }
 
-// SDL's dialogs belong to the thread that owns the window (aurora's window owner on Windows).
-void ShowDialog(Pick pick) {
+// A pick started from a controller: the overlay's own browser (file_browser.h), which a pad can drive.
+void ShowBrowser(Pick pick) {
+    const bool folder = pick == Pick::Folder;
+    FileBrowser::Open(folder ? FileBrowser::Mode::Folder : FileBrowser::Mode::File,
+                      folder ? "Choose the folder Dolphin extracted" : "Choose your disc image",
+                      folder ? std::vector<std::string>{} : std::vector<std::string>{".iso", ".gcm", ".ciso"},
+                      [pick](std::optional<std::string> chosen) {
+                          std::lock_guard lock(S().mutex);
+                          S().state.choosing = false;
+                          if (chosen) S().picked.emplace(pick, std::move(*chosen));
+                      });
+}
+
+// The system's file dialog for the mouse and keyboard, the overlay's browser for a controller. SDL's dialogs belong to
+// the thread that owns the window (aurora's window owner on Windows).
+void ShowDialog(Pick pick, bool pad) {
     {
         std::lock_guard lock(S().mutex);
         if (S().state.choosing || S().state.working || S().state.ready) return;
         S().state.choosing = true;
+    }
+    if (pad) {
+        ShowBrowser(pick);
+        return;
     }
     aurora::window_owner::submit([pick] {
         SDL_Window* window = SDL_GetKeyboardFocus();
@@ -165,8 +184,8 @@ State Get() {
     return S().state;
 }
 
-void ChooseImage() { ShowDialog(Pick::Image); }
-void ChooseFolder() { ShowDialog(Pick::Folder); }
+void ChooseImage(bool pad) { ShowDialog(Pick::Image, pad); }
+void ChooseFolder(bool pad) { ShowDialog(Pick::Folder, pad); }
 
 bool Run(const std::string& problem) {
     {
