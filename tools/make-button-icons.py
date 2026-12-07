@@ -6,14 +6,16 @@ loads, enlarged 4x, with every GameCube button's own pixels cleared and the icon
 in its box, so the prompts follow the controller and the player's button mapping (hle/input/pad.cpp). Nothing of the
 game's is shipped: only these files.
     button_icons/layout.txt                 per font sheet: its file name, the enlarged size and "original", then a
-                                            pixel inside each GameCube button (font sheet coordinates)
+                                            pixel inside each GameCube button (font sheet coordinates): A, B, X, Y,
+                                            and where the sheet has them the R trigger (a pixel in each of its two
+                                            halves, left first) and the D-pad (D)
     button_icons/<family>/<button>.png      one icon per pad button, named like the [controller] mapping
-                                            (south, east, west, north), for xbox, playstation and nintendo; also the
-                                            shoulders and the D-pad, which only the F10 menu's prompts show
-                                            (settings_overlay.cpp, not in the atlases)
+                                            (south, east, west, north, right_trigger, dpad), for xbox, playstation
+                                            and nintendo; also the shoulders and the horizontal D-pad, which only the
+                                            F10 menu's prompts show (settings_overlay.cpp, not in the atlases)
     button_icons/keyboard/<key>.png         the keys the F10 menu's prompts show
 Icons come from Kenney's Input Prompts (CC0, tools/button-art: only the ones used). GameCube buttons map by position:
-A south, B east, X west, Y north.
+A south, B east, X west, Y north; R is the right trigger (RT, R2, ZR).
 
     python tools/make-button-icons.py [--out Play/button_icons]
 Needs ImageMagick (magick) to render the SVGs.
@@ -35,12 +37,16 @@ ART = os.path.join(ROOT, "tools", "button-art")
 MAGICK = "convert" if os.name != "nt" and not shutil.which("magick") and shutil.which("convert") else "magick"
 SCALE = 4
 # Font sheets with GameCube buttons: name, size, and a pixel inside each button. The game packs one sheet per language
-# (the glyphs it needs, buttons in between), so each language has its own layout and name.
+# (the glyphs it needs, buttons in between), so each language has its own layout and name. Its R trigger is one glyph
+# cut into two halves in two cells (R: a pixel in the left half, then the right); D is the D-pad. The plain triangles
+# next to them are the menus' arrows, not buttons.
 SHEETS = [
     # English, measured from a dump (2026-12-07): the title, the menus, the game and its pause menu all use it.
-    ("tex1_512x128_38d312692a9dc6e3_6.png", (512, 128), {"A": (214, 57), "B": (471, 64), "X": (498, 62), "Y": (418, 65)}),
+    ("tex1_512x128_38d312692a9dc6e3_6.png", (512, 128), {"A": (214, 57), "B": (471, 64), "X": (498, 62), "Y": (418, 65),
+                                                          "R": ((53, 54), (270, 52)), "D": (380, 48)}),
     # French (Language > Français), measured from a dump (2026-12-07).
-    ("tex1_512x128_fc14bedfd8841a46_6.png", (512, 128), {"A": (256, 47), "B": (223, 52), "X": (416, 48), "Y": (181, 54)}),
+    ("tex1_512x128_fc14bedfd8841a46_6.png", (512, 128), {"A": (256, 47), "B": (223, 52), "X": (416, 48), "Y": (181, 54),
+                                                          "R": ((40, 48), (308, 48)), "D": (444, 45)}),
     # JosiahG's (tools/make-button-icons.py before 2026-12-07, which checked these seeds against his dump). Not seen
     # with the USA disc in English or French; kept in case another disc or setting packs it.
     ("tex1_512x128_1eb582c7b05a3277_6.png", (512, 128), {"A": (32, 57), "B": (105, 62), "X": (325, 58), "Y": (395, 65)}),
@@ -54,13 +60,16 @@ FAMILIES = {
                     "west": "playstation_button_color_square", "north": "playstation_button_color_triangle"},
     "nintendo": {"south": "switch_button_b", "east": "switch_button_a", "west": "switch_button_y", "north": "switch_button_x"},
 }
-# Buttons only the F10 menu's prompts show (white art, drawn with a dark symbol like Nintendo's buttons).
+# The other buttons (white art, drawn with a dark symbol like Nintendo's buttons): the font sheets' R trigger and D-pad,
+# and the shoulders and horizontal D-pad, which only the F10 menu's prompts show.
 EXTRAS = {
-    "xbox": {"left_shoulder": "xbox_lb", "right_shoulder": "xbox_rb", "dpad_horizontal": "xbox_dpad_horizontal"},
+    "xbox": {"left_shoulder": "xbox_lb", "right_shoulder": "xbox_rb", "dpad_horizontal": "xbox_dpad_horizontal",
+             "right_trigger": "xbox_rt", "dpad": "xbox_dpad"},
     "playstation": {"left_shoulder": "playstation_trigger_l1", "right_shoulder": "playstation_trigger_r1",
-                    "dpad_horizontal": "playstation_dpad_horizontal"},
+                    "dpad_horizontal": "playstation_dpad_horizontal", "right_trigger": "playstation_trigger_r2",
+                    "dpad": "playstation_dpad"},
     "nintendo": {"left_shoulder": "switch_button_l", "right_shoulder": "switch_button_r",
-                 "dpad_horizontal": "switch_dpad_horizontal"},
+                 "dpad_horizontal": "switch_dpad_horizontal", "right_trigger": "switch_button_zr", "dpad": "switch_dpad"},
 }
 # Keys the F10 menu's prompts show (white keycaps, dark lettering).
 KEYBOARD = ["q", "e", "enter", "escape", "arrows_horizontal", "arrows_vertical"]
@@ -101,7 +110,9 @@ def main():
     for name, (w, h), seeds in SHEETS:
         lines.append(f"atlas {name} {w * SCALE} {h * SCALE} original")
         lines.append(f"icon {ICON}")
-        lines += [f"{button} {x} {y}" for button, (x, y) in seeds.items()]
+        for button, seed in seeds.items():
+            points = seed if isinstance(seed[0], tuple) else (seed,)  # R: both halves
+            lines.append(" ".join([button, *(f"{x} {y}" for x, y in points)]))
     with tempfile.TemporaryDirectory() as tmp:
         for family, buttons in FAMILIES.items():
             os.makedirs(os.path.join(a.out, family), exist_ok=True)

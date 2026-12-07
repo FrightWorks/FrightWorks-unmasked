@@ -164,6 +164,8 @@ There is no smoke test, test kit or dev menu here yet (no100f has them); anythin
   Use a worktree (it has its own `Play/`) or a separate test folder with a copy of the freshly built game and its own `UserData/Config.toml` (windowed, muted, rumble off).
   `tools/level-sweep.py` runs each window from its own copy of `Play/`; `tools/level-sweep.ps1` runs from `Play/` itself and adds a mod to its `UserData`, so don't use it on a `Play/` that someone plays from.
 - Give automated game runs a time limit.
+- Don't take the desktop's focus: drive the game with `NO100F_INPUT_SCRIPT` (pad 1, `pad.cpp`; format in no100f's `docs/testing.md`, section 7), set `SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0` and `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0xDEAD/0xBEEF` (no real pad reaches it), and take screenshots with `PrintWindow` (as no100f's `tools/shot-pid.ps1`).
+  SendInput only reaches the window in front, so keyboard-driven runs keep pulling focus to the game.
 - Leave the user's setup as found: put back any `Config.toml` or controller setting a test changed.
 - Rumble off (`[controller] rumble = false`), always.
   The game's default is on, so check before any launch.
@@ -248,7 +250,9 @@ tools/package-linux.sh [--build]                 # dist/FrightWorks-Unmasked-<ve
   The game packs one font sheet per language (the glyphs it needs, buttons in between), so each language has its own layout and texture name.
   The seeds are in `SHEETS` in `make-button-icons.py`, measured from dumps: English (`38d3…`, the title, menus, game and pause menu) and French (`fc14…`).
   JosiahG's `1eb582c7…` never loaded with the USA disc; it stays in case another disc or setting packs it.
-  Only A, B, X and Y are redrawn: the L and R triggers, Z, Start, the D-pad and the sticks keep GameCube's pictures (the Controls screen's "R Reposition Camera").
+  Redrawn: A, B, X, Y, the R trigger (as the right trigger: RT, R2, ZR) and the D-pad; the sheets have no L, Z, Start or stick pictures (no text uses them).
+  R is one picture cut in two, each half in its own cell, so its `layout.txt` line names a pixel in each (`R x y x y`); the icon is centred across both. The D-pad is only in the clue screen's "Exit / Select / Solve Mystery" line.
+  The game leaves a thin gap between R's halves, with its own picture too.
   To check a sheet, turn on `texture_dumps`: Aurora also writes each atlas it composes (`button_atlas_<family>_<sheet>.dds` in `Cache\texture_dumps`), and logs a seed that misses its button.
   With no controller connected the prompts stay GameCube's; `BUTTON_ICONS=xbox|playstation|nintendo` forces a family for tests.
   ImageMagick shows Aurora's DDS dumps with red and blue swapped (`-channel-fx 'red<=>blue'` puts them back).
