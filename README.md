@@ -39,6 +39,8 @@ Arch, SteamOS) and your own dump of **Scooby-Doo! Unmasked for the GameCube, USA
 
 ![The launcher](image.png)
 
+**There is no release yet:** until the first one, [build it from source](#building-from-source). From then on:
+
 With the [FrightWorks Launcher](https://github.com/FrightWorks/FrightWorks-launcher): select **FrightWorks:
 Unmasked**, install it, choose your disc image and press **Play**. The launcher keeps it up to date.
 
