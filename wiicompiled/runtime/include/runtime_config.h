@@ -1517,7 +1517,7 @@ inline void UseDvdRootForThisRun(const std::filesystem::path& path) {
     Mutable().dvdRoot = PathToUtf8(path);
 }
 
-// The game folder the player picked at first start (GameFolder::EnsureConfigured).
+// The game folder the player picked at first start (the setup screen, game_setup.h; GameFolder::Use).
 inline bool SetDvdRoot(const std::filesystem::path& path) {
     const std::string value = PathToUtf8(path);
     Mutable().dvdRoot = value;
