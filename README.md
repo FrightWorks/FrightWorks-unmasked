@@ -26,7 +26,8 @@ modern renderer.
 - **Gamepads** (Xbox, PlayStation, Switch Pro, GameCube adapter) and keyboard, remappable in game; button prompts
   match your controller
 - GameCube memory-card saves, and mods that replace game files or textures
-- A launcher that installs the game from your own disc image
+- Plays from your own disc image: the [FrightWorks Launcher](https://github.com/FrightWorks/FrightWorks-launcher)
+  installs and updates it, or the game sets the disc up itself the first time it starts
 
 **No game data is included**: the game's data and its original code are read from your own disc at startup.
 
@@ -37,10 +38,15 @@ You need **Windows 10 or 11 (64-bit)** and your own dump of **Scooby-Doo! Unmask
 
 ![The launcher](image.png)
 
-1. Download the latest release and unzip it anywhere.
-2. Open **`FrightWorks-Unmasked-Launcher.exe`**, the only program you need to open, and press **Play**.
-3. The first time, it asks for your disc image. The game files are copied into the `data` folder once; the image
-   file isn't needed afterwards.
+With the [FrightWorks Launcher](https://github.com/FrightWorks/FrightWorks-launcher): select **FrightWorks:
+Unmasked**, install it, choose your disc image and press **Play**. The launcher keeps it up to date.
+
+Without it, from the release zip:
+
+1. Download the latest release zip and unzip it anywhere.
+2. Open **`FrightWorks-Unmasked.exe`**.
+3. The first time, the game asks for your disc image (or a folder Dolphin extracted the disc to). The game files
+   are copied into the `data` folder once; the image file isn't needed afterwards.
 
 In game, **F10** opens the settings menu (resolution, picture shape, frame rate, controls, audio) and **F11**
 switches between fullscreen and a window.
@@ -58,9 +64,9 @@ switches between fullscreen and a window.
 | I J K L | D-pad |
 
 Saves and settings live in `data\UserData`. Mods go in `data\UserData\mods\<name>\` with a `files\` folder that
-mirrors the disc (replacing game files) and/or a `textures\` folder of texture replacements; the launcher's
-**Mods** page switches them on and off. To update, unzip a new release over the old folder: your disc, saves and
-settings are kept.
+mirrors the disc (replacing game files) and/or a `textures\` folder of texture replacements; the FrightWorks
+Launcher's **Mods** page switches them on and off. To update the zip, unzip a new release over the old folder: your
+disc, saves and settings are kept.
 
 ## Building from source
 

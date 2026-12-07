@@ -58,8 +58,12 @@ Windows x64 only for now.
 
 A release has the helper `FrightWorks-Unmasked.exe` on top and the game `FrightWorks-Unmasked-Game.exe` in `data\`, named like FrightWorks-no100f's.
 The helper has no window: with no arguments it starts the game, and it runs the launcher's file jobs (`--prepare`, `--packs`, `--mods`, `--extract`) and the installer's steps.
-The exe names are wired through the build, package and test scripts, `launcher-game/game.json` (`exePrefix`), `Play/Run with log.cmd` and the runtime's no-disc message: change them together.
+The exe names are wired through the build, package and test scripts, `launcher-game/game.json` (`exePrefix`), `Play/Run with log.cmd` and the runtime's helper lookup (`launcher_helper.cpp`): change them together.
 `exePrefix` and `installer.packId` must also match this game's entry in the launcher's `games/catalog.json`.
+
+Without a disc set up the game opens on its setup screen instead (ported from FrightWorks-no100f): `GameFolder::Check` in `main.cpp` decides, before anything reads the disc.
+`game_setup.cpp` runs the screen: a disc image goes to the helper's `--prepare` (`launcher_helper.cpp` finds the helper), a folder Dolphin extracted goes to `GameFolder::Use`, and the page is drawn by `settings_overlay.cpp` (`ShowSetupScreen`).
+Once the disc is set up the game shuts down as for Quit and starts itself again (`game_restart.cpp`, `UNMASKED_RESTART_AFTER`).
 
 ## Rules
 
