@@ -56,12 +56,12 @@ function Stage([string]$to, [switch]$Installed) {
     foreach ($f in $files) {
         if (Test-Path "$root\Play\$f") { Copy-Item "$root\Play\$f" "$to\data" -Force }
     }
-    # Button prompts per controller (tools\make-button-icons.py, made from a texture dump into Play) and the HUD
-    # portrait (tools\make-hud-portrait.py): replaced whole on every update. They go beside the game, where Aurora
+    # Button prompt icons per controller (tools\make-button-icons.py, from tools\button-art) and the HUD portrait
+    # (tools\make-hud-portrait.py): made fresh and replaced whole on every update. They go beside the game, where Aurora
     # reads the game's own files (texture_replacement.cpp), not in UserData, which an installed copy doesn't ship.
-    if (-not (Test-Path "$root\Play\UserData\button_icons")) { throw "Play\UserData\button_icons is missing (tools\make-button-icons.py)" }
     Remove-Item -Recurse -Force "$to\data\button_icons", "$to\data\texture_replacements\Unmasked" -ErrorAction SilentlyContinue
-    Copy-Item -Recurse "$root\Play\UserData\button_icons" "$to\data\button_icons"
+    python "$PSScriptRoot\make-button-icons.py" --out "$to\data\button_icons"
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$to\data\button_icons\layout.txt")) { throw "make-button-icons.py failed" }
     python "$PSScriptRoot\make-hud-portrait.py" --out "$to\data\texture_replacements\Unmasked"
     if ($LASTEXITCODE -ne 0) { throw "make-hud-portrait.py failed" }
 }

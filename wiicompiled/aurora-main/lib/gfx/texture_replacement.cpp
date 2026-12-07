@@ -73,7 +73,8 @@ struct CachedReplacement {
 
 struct ReplacementIndexEntry {
   std::filesystem::path path;
-  bool buttonIcons = false;  // the button prompt atlas, put together from button_icons (compose_button_icons)
+  bool buttonIcons = false;  // a button prompt atlas, put together from button_icons (compose_button_icons)
+  size_t buttonAtlas = 0;    // which one (s_buttonIconAtlases)
   bool builtIn = false;      // from the game's own texture_replacements or the extra folder: the sharp font wins over it
   bool xbox = false;         // from the extra folder (the player's Xbox textures): not an HD file
 };
@@ -86,15 +87,19 @@ absl::flat_hash_map<RuntimeTextureKey, ReplacementIndexEntry> s_replacementIndex
 constexpr const char* kButtonIconFamilies[] = {"xbox", "playstation", "nintendo"};
 constexpr const char* kButtonIconSlots[] = {"A", "B", "X", "Y"};
 constexpr const char* kButtonIconDefaults[] = {"south", "east", "west", "north"};
-struct ButtonIconLayout {
-  bool valid = false;
-  RuntimeTextureKey atlasKey{};
+struct ButtonIconAtlas {
+  RuntimeTextureKey key{};
   uint32_t width = 0, height = 0;
-  std::array<std::array<uint32_t, 2>, 4> slots{};  // top-left corner of each icon, kButtonIconSlots order
+  // false: the icons on a transparent atlas, each at its own size with its top-left corner at the slot.
+  // true ("original"): the game's own texture enlarged to the atlas size; the slot is a pixel inside the GameCube
+  // button (original texture coordinates), whose pixels are cleared and whose box gets the icon (games that pack the
+  // buttons into a font sheet, between letters).
+  bool original = false;
+  std::array<std::array<uint32_t, 2>, 4> slots{};  // kButtonIconSlots order
 };
-ButtonIconLayout s_buttonIconLayout;
+std::vector<ButtonIconAtlas> s_buttonIconAtlases;
+std::vector<ReplacementIndexEntry> s_buttonIconEntries;  // one per atlas, what find_replacement_path hands out
 std::filesystem::path s_buttonIconRoot;
-const ReplacementIndexEntry s_buttonIconEntry{.buttonIcons = true};
 std::mutex s_buttonIconMutex;
 ButtonIcons s_buttonIcons;          // requested, under s_buttonIconMutex
 // Written under s_buttonIconMutex; atomic so the per-draw check in take_button_icon_style_change can skip the lock.
@@ -472,28 +477,189 @@ constexpr bool isUnsupportedTextureFormat(const ConvertedTexture& texture) {
   }
 }
 
-// The prompt atlas for s_appliedButtonIcons: each GameCube button's spot gets the icon of the pad button it is mapped
-// to, or its usual one when the family has no icon for that pad button.
-static std::optional<ConvertedTexture> compose_button_icons() noexcept {
-  const auto& layout = s_buttonIconLayout;
-  const auto& icons = s_appliedButtonIcons;
-  if (!layout.valid || icons.family < 0 || icons.family >= static_cast<int>(std::size(kButtonIconFamilies))) {
+// Bilinear resampling of an RGBA8 image, on premultiplied colour (no dark fringe where it meets transparency), pixel
+// centres aligned. Shrinking averages a square of samples per pixel, so a large icon drawn small doesn't shimmer.
+static ByteBuffer resample_rgba(const uint8_t* src, uint32_t sw, uint32_t sh, uint32_t dw, uint32_t dh) noexcept {
+  ByteBuffer out{static_cast<size_t>(dw) * dh * 4};
+  const float sx = static_cast<float>(sw) / static_cast<float>(dw), sy = static_cast<float>(sh) / static_cast<float>(dh);
+  const int taps = std::clamp(static_cast<int>(std::ceil(std::max(sx, sy))), 1, 8);
+  const auto texel = [&](int x, int y, float* acc, float weight) {
+    x = std::clamp(x, 0, static_cast<int>(sw) - 1);
+    y = std::clamp(y, 0, static_cast<int>(sh) - 1);
+    const uint8_t* p = src + (static_cast<size_t>(y) * sw + x) * 4;
+    const float a = p[3] / 255.f * weight;
+    acc[0] += p[0] * a;
+    acc[1] += p[1] * a;
+    acc[2] += p[2] * a;
+    acc[3] += a;
+  };
+  for (uint32_t y = 0; y < dh; ++y) {
+    for (uint32_t x = 0; x < dw; ++x) {
+      float acc[4] = {};
+      for (int ty = 0; ty < taps; ++ty) {
+        for (int tx = 0; tx < taps; ++tx) {
+          const float fx = (static_cast<float>(x) + (tx + 0.5f) / taps) * sx - 0.5f;
+          const float fy = (static_cast<float>(y) + (ty + 0.5f) / taps) * sy - 0.5f;
+          const int x0 = static_cast<int>(std::floor(fx)), y0 = static_cast<int>(std::floor(fy));
+          const float wx = fx - x0, wy = fy - y0;
+          texel(x0, y0, acc, (1 - wx) * (1 - wy));
+          texel(x0 + 1, y0, acc, wx * (1 - wy));
+          texel(x0, y0 + 1, acc, (1 - wx) * wy);
+          texel(x0 + 1, y0 + 1, acc, wx * wy);
+        }
+      }
+      const float n = static_cast<float>(taps * taps);
+      uint8_t* d = out.data() + (static_cast<size_t>(y) * dw + x) * 4;
+      const float a = acc[3] / n;
+      for (int c = 0; c < 3; ++c) {
+        d[c] = a > 0 ? static_cast<uint8_t>(std::clamp(std::lround(acc[c] / acc[3]), 0L, 255L)) : 0;
+      }
+      d[3] = static_cast<uint8_t>(std::clamp(std::lround(a * 255.f), 0L, 255L));
+    }
+  }
+  return out;
+}
+
+// The GameCube button at `seed` in the game's own texture: its opaque, not-white pixels (the letters around it are
+// white) connected to the seed. Empty when the seed isn't on such a pixel.
+static std::vector<uint8_t> button_mask(const ConvertedTexture& original, uint32_t seedX, uint32_t seedY) noexcept {
+  const uint32_t w = original.width, h = original.height;
+  const uint8_t* px = original.data.data();
+  const auto inside = [&](uint32_t x, uint32_t y) {
+    const uint8_t* p = px + (static_cast<size_t>(y) * w + x) * 4;
+    return p[3] > 64 && std::min({p[0], p[1], p[2]}) < 200;
+  };
+  std::vector<uint8_t> mask(static_cast<size_t>(w) * h, 0);
+  if (seedX >= w || seedY >= h || !inside(seedX, seedY)) return {};
+  std::vector<std::pair<uint32_t, uint32_t>> stack{{seedX, seedY}};
+  mask[static_cast<size_t>(seedY) * w + seedX] = 1;
+  while (!stack.empty()) {
+    const auto [x, y] = stack.back();
+    stack.pop_back();
+    const std::pair<int64_t, int64_t> next[] = {{x + 1, y}, {int64_t{x} - 1, y}, {x, y + 1}, {x, int64_t{y} - 1}};
+    for (const auto [nx, ny] : next) {
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      uint8_t& m = mask[static_cast<size_t>(ny) * w + nx];
+      if (m || !inside(static_cast<uint32_t>(nx), static_cast<uint32_t>(ny))) continue;
+      m = 1;
+      stack.emplace_back(static_cast<uint32_t>(nx), static_cast<uint32_t>(ny));
+    }
+  }
+  return mask;
+}
+
+static std::optional<ConvertedTexture> load_button_icon(const std::filesystem::path& dir, size_t slot) noexcept {
+  for (const std::string_view name : {std::string_view(s_appliedButtonIcons.buttons[slot]),
+                                      std::string_view(kButtonIconDefaults[slot])}) {
+    const bool plain = !name.empty() && std::all_of(name.begin(), name.end(), [](char c) {
+      return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+    });
+    std::error_code ec;
+    const auto path = dir / fmt::format("{}.png", name);
+    std::optional<ConvertedTexture> icon;
+    if (plain && std::filesystem::is_regular_file(path, ec) && (icon = png::load_png_file(path)) &&
+        icon->format == wgpu::TextureFormat::RGBA8Unorm &&
+        icon->data.size() >= static_cast<size_t>(icon->width) * icon->height * 4) {
+      return icon;
+    }
+  }
+  return std::nullopt;
+}
+
+// An "original" atlas: the game's own texture as it loads, enlarged to the atlas size, each GameCube button cleared
+// (grown by half an original pixel for its soft rim) and the icon drawn centred in its box, as big as the box's
+// shorter side.
+static std::optional<ConvertedTexture> compose_over_original(const ButtonIconAtlas& atlas, const GXTexObj_& obj,
+                                                             const std::filesystem::path& dir) noexcept {
+  const uint32_t ow = obj.width(), oh = obj.height();
+  if (ow == 0 || oh == 0 || atlas.width % ow != 0 || atlas.height % oh != 0 || atlas.width / ow != atlas.height / oh) {
+    Log.warn("Button icons: {}x{} isn't a whole enlargement of the {}x{} texture", atlas.width, atlas.height, ow, oh);
     return std::nullopt;
   }
+  const auto original = convert_texture(obj.format(), ow, oh, 1,
+                                        {static_cast<const uint8_t*>(obj.data), texture_base_level_size(obj)});
+  if (original.format != wgpu::TextureFormat::RGBA8Unorm || original.data.size() < size_t{ow} * oh * 4) return std::nullopt;
+  const uint32_t scale = atlas.width / ow, w = atlas.width, h = atlas.height;
+  ByteBuffer data = resample_rgba(original.data.data(), ow, oh, w, h);
+  for (size_t slot = 0; slot < std::size(kButtonIconSlots); ++slot) {
+    const auto mask = button_mask(original, atlas.slots[slot][0], atlas.slots[slot][1]);
+    if (mask.empty()) {
+      Log.warn("Button icons: no GameCube {} button at {},{} in {}", kButtonIconSlots[slot], atlas.slots[slot][0],
+               atlas.slots[slot][1], format_replacement_filename(atlas.key));
+      continue;
+    }
+    uint32_t bx0 = ow, by0 = oh, bx1 = 0, by1 = 0;
+    for (uint32_t y = 0; y < oh; ++y) {
+      for (uint32_t x = 0; x < ow; ++x) {
+        if (!mask[size_t{y} * ow + x]) continue;
+        bx0 = std::min(bx0, x), by0 = std::min(by0, y), bx1 = std::max(bx1, x + 1), by1 = std::max(by1, y + 1);
+      }
+    }
+    // Clear: every enlarged pixel within half an original pixel of the button.
+    const int grow = static_cast<int>(scale / 2);
+    for (uint32_t y = by0 * scale; y < by1 * scale; ++y) {
+      for (uint32_t x = bx0 * scale; x < bx1 * scale; ++x) {
+        if (!mask[size_t{y / scale} * ow + x / scale]) continue;
+        for (int dy = -grow; dy <= grow; ++dy) {
+          for (int dx = -grow; dx <= grow; ++dx) {
+            const int64_t cx = int64_t{x} + dx, cy = int64_t{y} + dy;
+            if (cx < 0 || cy < 0 || cx >= w || cy >= h) continue;
+            std::memset(data.data() + (static_cast<size_t>(cy) * w + cx) * 4, 0, 4);
+          }
+        }
+      }
+    }
+    const auto icon = load_button_icon(dir, slot);
+    if (!icon) {
+      Log.warn("Button icons: no {} icon for the {} button in {}", kButtonIconFamilies[s_appliedButtonIcons.family],
+               kButtonIconSlots[slot], fs_path_to_string(dir));
+      continue;
+    }
+    const uint32_t size = std::min(bx1 - bx0, by1 - by0) * scale;
+    const ByteBuffer drawn = resample_rgba(icon->data.data(), icon->width, icon->height, size, size);
+    const uint32_t left = ((bx0 + bx1) * scale - size) / 2, top = ((by0 + by1) * scale - size) / 2;
+    for (uint32_t y = 0; y < size && top + y < h; ++y) {
+      for (uint32_t x = 0; x < size && left + x < w; ++x) {
+        const uint8_t* s = drawn.data() + (size_t{y} * size + x) * 4;
+        uint8_t* d = data.data() + (static_cast<size_t>(top + y) * w + left + x) * 4;
+        const float sa = s[3] / 255.f, da = d[3] / 255.f, oa = sa + da * (1 - sa);
+        if (oa <= 0) continue;
+        for (int c = 0; c < 3; ++c) {
+          d[c] = static_cast<uint8_t>(std::lround((s[c] * sa + d[c] * da * (1 - sa)) / oa));
+        }
+        d[3] = static_cast<uint8_t>(std::lround(oa * 255.f));
+      }
+    }
+  }
+  return ConvertedTexture{
+      .format = wgpu::TextureFormat::RGBA8Unorm,
+      .width = w,
+      .height = h,
+      .mips = 1,
+      .data = std::move(data),
+  };
+}
+
+// A prompt atlas for s_appliedButtonIcons: each GameCube button's spot gets the icon of the pad button it is mapped
+// to, or its usual one when the family has no icon for that pad button. `obj`, the game's texture as it loads, is
+// needed for an "original" atlas.
+static std::optional<ConvertedTexture> compose_button_icons(const ReplacementIndexEntry& entry,
+                                                            const GXTexObj_* obj) noexcept {
+  const auto& icons = s_appliedButtonIcons;
+  if (entry.buttonAtlas >= s_buttonIconAtlases.size() || icons.family < 0 ||
+      icons.family >= static_cast<int>(std::size(kButtonIconFamilies))) {
+    return std::nullopt;
+  }
+  const auto& layout = s_buttonIconAtlases[entry.buttonAtlas];
   const auto dir = s_buttonIconRoot / kButtonIconFamilies[icons.family];
+  if (layout.original) {
+    if (obj == nullptr) return std::nullopt;
+    return compose_over_original(layout, *obj, dir);
+  }
   ByteBuffer data{static_cast<size_t>(layout.width) * layout.height * 4};  // zeroed: transparent
   for (size_t slot = 0; slot < std::size(kButtonIconSlots); ++slot) {
-    std::optional<ConvertedTexture> icon;
-    for (const std::string_view name : {std::string_view(icons.buttons[slot]), std::string_view(kButtonIconDefaults[slot])}) {
-      const bool plain = !name.empty() && std::all_of(name.begin(), name.end(), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
-      });
-      std::error_code ec;
-      const auto path = dir / fmt::format("{}.png", name);
-      if (plain && std::filesystem::is_regular_file(path, ec) && (icon = png::load_png_file(path))) break;
-    }
-    if (!icon || icon->format != wgpu::TextureFormat::RGBA8Unorm ||
-        icon->data.size() < static_cast<size_t>(icon->width) * icon->height * 4) {
+    const auto icon = load_button_icon(dir, slot);
+    if (!icon) {
       Log.warn("Button icons: no {} icon for the {} button in {}", kButtonIconFamilies[icons.family],
                kButtonIconSlots[slot], fs_path_to_string(dir));
       continue;
@@ -516,7 +682,7 @@ static std::optional<ConvertedTexture> compose_button_icons() noexcept {
 }
 
 std::optional<ConvertedTexture> load_replacement(const ReplacementIndexEntry& entry) noexcept {
-  if (entry.buttonIcons) return compose_button_icons();
+  if (entry.buttonIcons) return compose_button_icons(entry, nullptr);
   auto base = load_texture_file(entry.path);
   if (!base.has_value()) {
     Log.warn("texture_replacement: failed to load texture {}", fs_path_to_string(entry.path));
@@ -621,26 +787,39 @@ void evict_replacement_cache_if_needed() noexcept {
 }
 
 // Button prompts follow the controller whether or not texture replacements (the HD pack) are on.
-// button_icons/layout.txt: "atlas <file name> <width> <height>", "icon <size>", then "<A|B|X|Y> <left> <top>".
+// button_icons/layout.txt: "atlas <file name> <width> <height> [original]", "icon <size>", then "<A|B|X|Y> <x> <y>"
+// (ButtonIconAtlas). Several atlases may follow one another: the slot lines belong to the atlas line above them.
 static void index_button_icons(const std::filesystem::path& resourcesPath) noexcept {
-  s_buttonIconLayout = {};
+  s_buttonIconAtlases.clear();
+  s_buttonIconEntries.clear();
   s_buttonIconRoot = resourcesPath / "button_icons";
   std::ifstream file(s_buttonIconRoot / "layout.txt");
-  ButtonIconLayout layout;
+  ButtonIconAtlas layout;
   bool atlas = false;
   std::array<bool, 4> placed{};
+  const auto finish = [&] {
+    if (atlas && std::all_of(placed.begin(), placed.end(), [](bool p) { return p; })) {
+      s_buttonIconAtlases.push_back(layout);
+    }
+    layout = {};
+    atlas = false;
+    placed = {};
+  };
   std::string line;
   while (std::getline(file, line)) {
     std::istringstream in(line);
     std::string what;
     in >> what;
     if (what == "atlas") {
-      std::string name;
+      finish();
+      std::string name, mode;
       in >> name >> layout.width >> layout.height;
       const auto parsed = parse_replacement_filename(name);
       atlas = !in.fail() && parsed.has_value() && layout.width > 0 && layout.height > 0 && layout.width <= 4096 &&
               layout.height <= 4096;
-      if (parsed.has_value()) layout.atlasKey = *parsed;
+      if (parsed.has_value()) layout.key = *parsed;
+      in >> mode;
+      layout.original = mode == "original";
     }
     for (size_t slot = 0; slot < std::size(kButtonIconSlots); ++slot) {
       if (what != kButtonIconSlots[slot]) continue;
@@ -648,11 +827,18 @@ static void index_button_icons(const std::filesystem::path& resourcesPath) noexc
       placed[slot] = !in.fail();
     }
   }
-  layout.valid = atlas && std::all_of(placed.begin(), placed.end(), [](bool p) { return p; });
-  if (layout.valid) s_buttonIconLayout = layout;
-  Log.info("Button icons: {}", layout.valid ? fmt::format("{}x{} atlas from {}", layout.width, layout.height,
-                                                          fs_path_to_string(s_buttonIconRoot))
-                                            : std::string("none (no valid button_icons/layout.txt)"));
+  finish();
+  for (size_t i = 0; i < s_buttonIconAtlases.size(); ++i) {
+    s_buttonIconEntries.push_back({.buttonIcons = true, .buttonAtlas = i});
+  }
+  std::string atlases;
+  for (const auto& a : s_buttonIconAtlases) {
+    atlases += fmt::format("{}{} {}x{}{}", atlases.empty() ? "" : ", ", format_replacement_filename(a.key), a.width,
+                           a.height, a.original ? " over the game's texture" : "");
+  }
+  Log.info("Button icons: {}", !s_buttonIconAtlases.empty()
+                                   ? fmt::format("{} from {}", atlases, fs_path_to_string(s_buttonIconRoot))
+                                   : std::string("none (no valid button_icons/layout.txt)"));
   // BUTTON_ICONS=xbox|playstation|nintendo pins a family (tests: scripted input never reaches the gamepad code).
   if (const char* forced = std::getenv("BUTTON_ICONS")) {
     for (size_t family = 0; family < std::size(kButtonIconFamilies); ++family)
@@ -785,8 +971,10 @@ void build_index(bool buttonIcons = true) noexcept {
 }
 
 const ReplacementIndexEntry* find_replacement_path(const RuntimeTextureKey& key) noexcept {
-  if (s_appliedButtonIcons.family >= 0 && s_buttonIconLayout.valid && key == s_buttonIconLayout.atlasKey) {
-    return &s_buttonIconEntry;
+  if (s_appliedButtonIcons.family >= 0) {
+    for (size_t i = 0; i < s_buttonIconAtlases.size(); ++i) {
+      if (key == s_buttonIconAtlases[i].key) return &s_buttonIconEntries[i];
+    }
   }
   if (!g_config.allowTextureReplacements) return nullptr;
   if (const auto it = s_replacementIndex.find(key); it != s_replacementIndex.end()) {
@@ -1231,7 +1419,8 @@ void shutdown() noexcept {
     tlut = {};
   }
   s_replacementLru.clear();
-  s_buttonIconLayout = {};
+  s_buttonIconAtlases.clear();
+  s_buttonIconEntries.clear();
   s_highlightTexture = {};
   s_replacementCacheBytes = 0;
   s_replacementRoot.clear();
@@ -1367,6 +1556,15 @@ std::optional<TextureHandle> find_replacement(const GXTexObj_& obj, const GXTlut
     auto hd = load_replacement(*path);
     if (hd.has_value()) add_original_alpha(*hd, obj);
     handle = upload_replacement(key, hd);
+  } else if (path->buttonIcons) {
+    const auto atlas = compose_button_icons(*path, &obj);
+    // texture_dumps also writes the atlases it puts together, to check a layout (the seeds) without playing to a prompt.
+    if (atlas.has_value() && g_config.allowTextureDumps && !s_dumpRoot.empty()) {
+      const auto name = fmt::format("button_atlas_{}_{}", kButtonIconFamilies[s_appliedButtonIcons.family],
+                                    format_replacement_filename(key));
+      dds::write_rgba8_dds(s_dumpRoot / name, atlas->width, atlas->height, atlas->data);
+    }
+    handle = upload_replacement(key, atlas);
   } else {
     handle = load_replacement_texture(key, *path);
   }
@@ -1406,8 +1604,8 @@ bool take_button_icon_style_change() noexcept {
     s_buttonIconsChanged.store(false, std::memory_order_relaxed);
     s_appliedButtonIcons = s_buttonIcons;
   }
-  if (s_buttonIconLayout.valid) {
-    const auto& key = s_buttonIconLayout.atlasKey;
+  for (const auto& atlas : s_buttonIconAtlases) {
+    const auto& key = atlas.key;
     if (const auto it = s_replacementCache.find(key); it != s_replacementCache.end()) {
       s_replacementLru.erase(it->second.lruIt);
       s_replacementCacheBytes -= std::min(s_replacementCacheBytes, it->second.bytes);

@@ -226,7 +226,13 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Installer   #
 - `package-scooby.ps1` updates `dist\FrightWorks-Unmasked` in place: it replaces program files only and keeps `data\Disc` and `data\UserData`, because a person may play from `dist`.
   `-Zip` stages a clean copy in a temp folder; `-Installer` stages one without the portable marker and packs it with Velopack (`vpk`, pinned, kept in `dist\.vpk`).
 - Files the game ships (`button_icons`, the HUD portrait in `texture_replacements\Unmasked`) go in `data\` beside the game, where Aurora reads them (`resourcesPath` in `texture_replacement.cpp`), never in `UserData`, which an installed copy doesn't ship.
-  `make-button-icons.py` still writes the old format (one whole texture per controller family), which Aurora's `button_icons/layout.txt` atlas doesn't read: the button prompts don't change with the controller until that is ported from no100f.
+  `package-scooby.ps1` makes both fresh on every run; for the dev tree, run `make-button-icons.py` once (it writes `Play\button_icons`).
+- Button prompts: the game's GameCube buttons sit in its font sheets, between letters, so Unmasked's `button_icons/layout.txt` uses "original" atlases (an Aurora addition; no100f's transparent atlas still works).
+  Aurora enlarges each sheet 4x as it loads, clears each button's pixels (flood fill from a seed in `layout.txt`) and draws the controller's icon in its box: nothing of the game's ships.
+  The seeds are in `SHEETS` in `make-button-icons.py`: the title and menu sheet (`38d3…`) was measured from a dump; the second (`1eb582c7…`, JosiahG's) hasn't been seen in a dump yet.
+  To check a sheet, turn on `texture_dumps`: Aurora also writes each atlas it composes (`button_atlas_<family>_<sheet>.dds` in `Cache\texture_dumps`), and logs a seed that misses its button.
+  With no controller connected the prompts stay GameCube's; `BUTTON_ICONS=xbox|playstation|nintendo` forces a family for tests.
+  ImageMagick shows Aurora's DDS dumps with red and blue swapped (`-channel-fx 'red<=>blue'` puts them back).
 - Portable layout (`data\portable.txt`): settings, saves, logs and mods in `data\UserData`, disc in `data\Disc\DATA`.
 - Without the marker the runtime uses installed-game folders (`runtime_config.h`; `folders` in `launcher-game/game.json` must match): `%LOCALAPPDATA%\FrightWorks-Unmasked-Data`, `Saved Games\FrightWorks-Unmasked`, `Pictures` and `Videos\FrightWorks-Unmasked`; on Linux `~/.local/share/FrightWorks-Unmasked`.
   FrightWorks-no100f's installed game uses `FrightWorks-Data`, `FrightWorks` and `WiiCompiled`: never share them, and keep the installer's package ID (`installer.packId`, `FrightWorks-Unmasked`) apart from no100f's `FrightWorks` for the same reason.
