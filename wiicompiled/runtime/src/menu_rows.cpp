@@ -2,6 +2,9 @@
 
 #include "overlay_theme.h"
 
+#include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_stdinc.h>
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -25,6 +28,7 @@ struct State {
     int adjustFast = 0;  // the same at the slider pace
     bool activate = false;
     bool second = false;
+    bool padX = false;    // the pad's X was down last frame (PadXDown)
     bool scroll = false;  // bring the selected row into view
     bool pad = false;
     bool lastRowSelected = false;
@@ -202,6 +206,28 @@ ImRect Pill(ImDrawList* list, ImVec2 min, ImVec2 max, const char* text, bool lit
     return box;
 }
 
+// The pad's X (the button printed X: west on most pads, the top one on Nintendo's). Aurora keeps it from ImGui
+// (imgui_sdl_owner.cpp: ImGui's own use of it leaves child windows), so the list reads it from the pads itself.
+// Not while another window has the keyboard focus. From FrightWorks-no100f.
+bool PadXDown() {
+    if (SDL_GetKeyboardFocus() == nullptr) return false;
+    int count = 0;
+    SDL_JoystickID* ids = SDL_GetGamepads(&count);
+    bool down = false;
+    for (int i = 0; ids != nullptr && i < count && !down; ++i) {
+        SDL_Gamepad* pad = SDL_GetGamepadFromID(ids[i]);  // only pads already open (aurora opens them)
+        if (pad == nullptr) continue;
+        SDL_GamepadButton x = SDL_GAMEPAD_BUTTON_WEST;
+        for (const SDL_GamepadButton face : {SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST,
+                                             SDL_GAMEPAD_BUTTON_NORTH}) {
+            if (SDL_GetGamepadButtonLabel(pad, face) == SDL_GAMEPAD_BUTTON_LABEL_X) x = face;
+        }
+        down = SDL_GetGamepadButton(pad, x);
+    }
+    SDL_free(ids);
+    return down;
+}
+
 } // namespace
 
 void Begin(bool input) {
@@ -233,12 +259,17 @@ void Begin(bool input) {
     s.activate = KeyPressed(ImGuiKey_NavGamepadActivate, ImGuiInputFlags_None) || KeyPressed(ImGuiKey_Enter, ImGuiInputFlags_None) ||
                  KeyPressed(ImGuiKey_KeypadEnter, ImGuiInputFlags_None) || KeyPressed(ImGuiKey_Space, ImGuiInputFlags_None);
     s.second = KeyPressed(ImGuiKey_GamepadFaceLeft, ImGuiInputFlags_None);
+    const bool padX = PadXDown();
+    const bool padXPressed = padX && !s.padX;
+    s.padX = padX;
+    if (padXPressed) s.second = true;
 
     // Which prompts to show: the last thing used.
     for (int key = ImGuiKey_Gamepad_BEGIN; key < ImGuiKey_Gamepad_END; ++key) {
         if (key >= ImGuiKey_GamepadLStickLeft && key <= ImGuiKey_GamepadRStickDown) continue;  // a drifting stick isn't a use
         if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(key), false)) s.pad = true;
     }
+    if (padXPressed) s.pad = true;
     if (ImGui::GetKeyData(ImGuiKey_GamepadLStickUp)->Down || ImGui::GetKeyData(ImGuiKey_GamepadLStickDown)->Down ||
         ImGui::GetKeyData(ImGuiKey_GamepadLStickLeft)->Down || ImGui::GetKeyData(ImGuiKey_GamepadLStickRight)->Down) {
         s.pad = true;
@@ -274,6 +305,8 @@ void Release() {
 }
 
 bool Pressed(ImGuiKey key, bool repeat) { return KeyPressed(key, repeat ? kMoveRepeat : ImGuiInputFlags_None); }
+
+bool SecondPressed() { return s.input && s.second; }
 
 bool PadInput() { return s.pad; }
 void SetPadInput(bool pad) { s.pad = pad; }
