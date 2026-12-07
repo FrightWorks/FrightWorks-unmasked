@@ -929,7 +929,8 @@ void VI_HLE_PresentFrame(bool presentedXfb, bool paceToRetrace) {
     GuestProfiler::OnFramePresented();
     // Busy frames never reach the idle pumps, and the audio pump drops anything past 100 ms between polls: Unmasked
     // lost ~40% of its audio time (voice lines ran slow, cutscenes held their fade to black). Pump once per frame.
-    Audio_HLE_PollDeferred();
+    // Not before the game's memory exists: the setup screen (game_setup.cpp) presents frames without a game.
+    if (Memory::Contains(0x80000000u, 4)) Audio_HLE_PollDeferred();
     static FrameTimes times;
     const Clock::time_point presentStart = Clock::now();
     const auto ms = [](Clock::duration d) { return std::chrono::duration<double, std::milli>(d).count(); };

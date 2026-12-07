@@ -41,7 +41,7 @@ DEFAULT_MAX_MIB = 16
 FORBIDDEN_PREFIXES = (
     "disc/", "game/", "autotest/", "toolchain/", "dist/", "build-logs/", ".claude/", "_runtime_spm_backup/",
     "wiicompiled/generated/", "wiicompiled/native-build", "wiicompiled/build/", "wiicompiled/dependencies/",
-    "launcher/bin/", "launcher/obj/", "launcher/publish/",
+    "launcher/bin/", "launcher/obj/", "launcher/publish/", "launcher/helper/publish/",
 )
 # Play/ is the build output folder; two small player helper files in it are tracked on purpose.
 PLAY_ALLOWED = ("play/portable.txt", "play/run with log.cmd")

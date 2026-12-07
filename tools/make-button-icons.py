@@ -1,15 +1,30 @@
-"""Builds the per-controller button prompt textures (Play/UserData/button_icons/<xbox|playstation|nintendo>).
+"""Builds the per-controller button prompt icons (Play/button_icons, beside the game).
 
-The game's prompts ("A Select", "B Back") are GameCube button pictures packed into the game's font texture. Each set
-is that texture, upscaled 4x, with the A, B, X and Y buttons redrawn from Kenney's Input Prompts (CC0, tools/button-art)
-in their own spots, saved under the game texture's name. Aurora loads the set for the controller in use
-(texture_replacement.cpp, hle/input/pad.cpp). GameCube buttons map by position: A south, B east, X west, Y north.
+The game's prompts ("A Select", "B Back") are GameCube button pictures packed into its font sheets, between the
+letters. The game redraws them at run time (aurora texture_replacement.cpp, "original" atlases): each sheet as it
+loads, enlarged 4x, with every GameCube button's own pixels cleared and the icon of the pad button it is mapped to drawn
+in its box, so the prompts follow the controller and the player's button mapping (hle/input/pad.cpp). Nothing of the
+game's is shipped: only these files.
+    button_icons/layout.txt                 per font sheet: its file name, the enlarged size and "original", then a
+                                            pixel inside each GameCube button (font sheet coordinates)
+    button_icons/<family>/<button>.png      one icon per pad button, named like the [controller] mapping
+                                            (south, east, west, north), for xbox, playstation and nintendo; also the
+                                            shoulders and the D-pad, which only the F10 menu's prompts show
+                                            (settings_overlay.cpp, not in the atlases)
+    button_icons/keyboard/<key>.png         the keys the F10 menu's prompts show
+Icons come from Kenney's Input Prompts (CC0, tools/button-art: only the ones used). GameCube buttons map by position:
+A south, B east, X west, Y north.
 
-    python tools/make-button-icons.py --src <texture dump of tex1_512x128_1eb582c7b05a3277_6> [--out Play/UserData/button_icons]
-Get the source with [video] texture_dumps = true (it lands in UserData/Cache/texture_dumps). Needs ImageMagick (magick).
+    python tools/make-button-icons.py [--out Play/button_icons]
+Needs ImageMagick (magick) to render the SVGs.
+
+The buttons' seed pixels: SHEETS. To measure a sheet, dump it ([video] texture_dumps = true, UserData/Cache/
+texture_dumps) and pick a pixel inside each button that is opaque and not white (the game clears what is connected to
+it; the log names a seed that misses).
 """
 import argparse
 import os
+import shutil
 import subprocess
 import tempfile
 
@@ -17,37 +32,39 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "tools", "button-art")
-FONT = "tex1_512x128_1eb582c7b05a3277_6.png"
+MAGICK = "convert" if os.name != "nt" and not shutil.which("magick") and shutil.which("convert") else "magick"
 SCALE = 4
-SEEDS = {"A": (32, 57), "B": (105, 62), "X": (325, 58), "Y": (395, 65)}  # a pixel inside each button, font texture coords
-STYLES = {
-    "xbox": {"A": "xbox_button_color_a", "B": "xbox_button_color_b", "X": "xbox_button_color_x", "Y": "xbox_button_color_y"},
-    "playstation": {"A": "playstation_button_color_cross", "B": "playstation_button_color_circle",
-                    "X": "playstation_button_color_square", "Y": "playstation_button_color_triangle"},
-    "nintendo": {"A": "switch_button_b", "B": "switch_button_a", "X": "switch_button_y", "Y": "switch_button_x"},
+# Font sheets with GameCube buttons: name, size, and a pixel inside each button.
+SHEETS = [
+    # Measured from a dump (2026-12-07): the font of the title and menus.
+    ("tex1_512x128_38d312692a9dc6e3_6.png", (512, 128), {"A": (214, 57), "B": (471, 64), "X": (498, 62), "Y": (418, 65)}),
+    # JosiahG's (tools/make-button-icons.py before 2026-12-07, which redrew this sheet).
+    ("tex1_512x128_1eb582c7b05a3277_6.png", (512, 128), {"A": (32, 57), "B": (105, 62), "X": (325, 58), "Y": (395, 65)}),
+]
+ICON = 32 * SCALE  # the biggest button (A) enlarged; the game scales the icons to each button's box
+# Pad buttons by position (SDL / controller_button_names.h names) -> art.
+FAMILIES = {
+    "xbox": {"south": "xbox_button_color_a", "east": "xbox_button_color_b", "west": "xbox_button_color_x",
+             "north": "xbox_button_color_y"},
+    "playstation": {"south": "playstation_button_color_cross", "east": "playstation_button_color_circle",
+                    "west": "playstation_button_color_square", "north": "playstation_button_color_triangle"},
+    "nintendo": {"south": "switch_button_b", "east": "switch_button_a", "west": "switch_button_y", "north": "switch_button_x"},
 }
-
-
-def button_mask(font, seed):
-    """The button's pixels: everything opaque and not white (the letters around it are white) connected to the seed."""
-    w, h = font.size
-    px = font.load()
-    inside = lambda p: px[p][3] > 64 and min(px[p][:3]) < 200
-    mask = Image.new("L", font.size, 0)
-    m = mask.load()
-    stack = [seed]
-    while stack:
-        x, y = stack.pop()
-        if 0 <= x < w and 0 <= y < h and not m[x, y] and inside((x, y)):
-            m[x, y] = 255
-            stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-    assert mask.getbbox(), f"no button at {seed}"
-    return mask
+# Buttons only the F10 menu's prompts show (white art, drawn with a dark symbol like Nintendo's buttons).
+EXTRAS = {
+    "xbox": {"left_shoulder": "xbox_lb", "right_shoulder": "xbox_rb", "dpad_horizontal": "xbox_dpad_horizontal"},
+    "playstation": {"left_shoulder": "playstation_trigger_l1", "right_shoulder": "playstation_trigger_r1",
+                    "dpad_horizontal": "playstation_dpad_horizontal"},
+    "nintendo": {"left_shoulder": "switch_button_l", "right_shoulder": "switch_button_r",
+                 "dpad_horizontal": "switch_dpad_horizontal"},
+}
+# Keys the F10 menu's prompts show (white keycaps, dark lettering).
+KEYBOARD = ["q", "e", "enter", "escape", "arrows_horizontal", "arrows_vertical"]
 
 
 def render_svg(svg, size, tmp, dark_symbol):
     png = os.path.join(tmp, os.path.basename(svg) + f".{size}.png")
-    subprocess.run(["magick", "-background", "none", "-density", "600", svg, "-resize", f"{size}x{size}", png], check=True)
+    subprocess.run([MAGICK, "-background", "none", "-density", "600", svg, "-resize", f"{size}x{size}", png], check=True)
     icon = Image.open(png).convert("RGBA")
     # The symbol is cut out of the button: fill what the outside can't reach (white, dark on Nintendo's white buttons).
     outside = Image.new("L", (icon.width + 2, icon.height + 2), 0)
@@ -58,32 +75,49 @@ def render_svg(svg, size, tmp, dark_symbol):
     return Image.alpha_composite(Image.composite(fill, Image.new("RGBA", icon.size), holes), icon)
 
 
+def save(icon, path):
+    # Square: the game centres the icon in each button's box at the box's shorter side.
+    square = Image.new("RGBA", (ICON, ICON))
+    square.alpha_composite(icon, ((ICON - icon.width) // 2, (ICON - icon.height) // 2))
+    square.save(path)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", required=True)
-    ap.add_argument("--out", default=os.path.join(ROOT, "Play", "UserData", "button_icons"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "Play", "button_icons"))
     a = ap.parse_args()
-    font = Image.open(a.src).convert("RGBA")
-    assert font.size == (512, 128), font.size
-    masks = {name: button_mask(font, seed) for name, seed in SEEDS.items()}
-    big = font.resize((512 * SCALE, 128 * SCALE), Image.LANCZOS)
+    os.makedirs(a.out, exist_ok=True)
+    # The old format (one enlarged copy of the font sheet per family) is replaced whole.
+    for family in FAMILIES:
+        for name, _, _ in SHEETS:
+            stale = os.path.join(a.out, family, name)
+            if os.path.exists(stale):
+                os.remove(stale)
+    lines = []
+    for name, (w, h), seeds in SHEETS:
+        lines.append(f"atlas {name} {w * SCALE} {h * SCALE} original")
+        lines.append(f"icon {ICON}")
+        lines += [f"{button} {x} {y}" for button, (x, y) in seeds.items()]
     with tempfile.TemporaryDirectory() as tmp:
-        for style, buttons in STYLES.items():
-            atlas = big.copy()
-            for name, mask in masks.items():
-                # Clear the old button (grown a pixel for its antialiased rim), then draw the new one in its box.
-                grown = mask.resize(big.size, Image.NEAREST).filter(ImageFilterMax)
-                atlas.paste((0, 0, 0, 0), mask=grown)
-                x0, y0, x1, y1 = (v * SCALE for v in mask.getbbox())
-                size = min(x1 - x0, y1 - y0)
-                icon = render_svg(os.path.join(ART, style, buttons[name] + ".svg"), size, tmp, style == "nintendo")
-                atlas.alpha_composite(icon, ((x0 + x1 - icon.width) // 2, (y0 + y1 - icon.height) // 2))
-            os.makedirs(os.path.join(a.out, style), exist_ok=True)
-            atlas.save(os.path.join(a.out, style, FONT))
-            print("wrote", os.path.join(a.out, style, FONT))
+        for family, buttons in FAMILIES.items():
+            os.makedirs(os.path.join(a.out, family), exist_ok=True)
+            for button, art in buttons.items():
+                save(render_svg(os.path.join(ART, family, art + ".svg"), ICON, tmp, family == "nintendo"),
+                     os.path.join(a.out, family, button + ".png"))
+            for button, art in EXTRAS[family].items():
+                save(render_svg(os.path.join(ART, family, art + ".svg"), ICON, tmp, True),
+                     os.path.join(a.out, family, button + ".png"))
+            print("wrote", os.path.join(a.out, family), ", ".join([*buttons, *EXTRAS[family]]))
+        os.makedirs(os.path.join(a.out, "keyboard"), exist_ok=True)
+        for key in KEYBOARD:
+            save(render_svg(os.path.join(ART, "keyboard", f"keyboard_{key}.svg"), ICON, tmp, True),
+                 os.path.join(a.out, "keyboard", key + ".png"))
+        print("wrote", os.path.join(a.out, "keyboard"), ", ".join(KEYBOARD))
+    # Last: packaging takes layout.txt as "the icons are complete", so a run that failed above must not leave one.
+    with open(os.path.join(a.out, "layout.txt"), "w", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    print("wrote", os.path.join(a.out, "layout.txt"))
 
 
 if __name__ == "__main__":
-    from PIL import ImageFilter
-    ImageFilterMax = ImageFilter.MaxFilter(SCALE + 1)
     main()

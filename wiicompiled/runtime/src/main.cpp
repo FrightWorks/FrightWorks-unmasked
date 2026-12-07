@@ -74,6 +74,8 @@
 #include "frame_input.h"
 #include "det_clock.h"
 #include "game_folder.h"
+#include "game_restart.h"
+#include "game_setup.h"
 #include "abi_bridge.h"
 #include "guest_flat_memory.h"
 #include "gx_guest_write.h"
@@ -1518,21 +1520,17 @@ int RuntimeMain(int argc, char** argv) {
             throw std::invalid_argument("The game runtime does not accept command-line options; use Config.toml through the installed host.");
         }
         RuntimeConfigFile::LogLoadedConfig();
-        // The player's own extracted game (game_folder.h); on Windows it is asked for at first start.
-        if (!GameFolder::EnsureConfigured()) {
-#if defined(_WIN32)
-            // The player was asked for the folder and gave up.
-            SetRuntimeExitCodeImpl(0);
-            ShutdownProcessTranscript("quit (no game folder chosen)");
-            return 0;
-#else
-            // Already explained (a message box, or RecompLauncher's message for the code): not a crash, so no fatal
-            // popup or crash file from the exit handler.
+        // The player's own extracted game (game_folder.h). Without one the window opens on the setup screen
+        // (game_setup.h) instead of the game, which then starts again with the disc.
+        std::string gameProblem;
+        const bool haveGame = GameFolder::Check(gameProblem);
+        if (!haveGame && RuntimeConfigFile::StartedByRecompLauncher()) {
+            // RecompLauncher's setup step chooses the disc: a launcher shows its own message for this code. Not a
+            // crash, so no fatal popup or crash file from the exit handler.
             g_fatalErrorReported.store(true, std::memory_order_release);
             SetRuntimeExitCodeImpl(GameFolder::kNoGameExitCode);
             ShutdownProcessTranscript("stopped: no game folder (exit code 3)");
             return GameFolder::kNoGameExitCode;
-#endif
         }
 #if defined(__ANDROID__)
         // Determinism testing on a phone: debug.no100f.det=1 turns the lockstep timing on,
@@ -1575,8 +1573,8 @@ int RuntimeMain(int argc, char** argv) {
         // Network play: the session settings turn deterministic mode on and feed every frame's
         // input from all players (netplay_session.h).
         // A restart out of a LAN room lands here: the session file names the players, and the NAND
-        // switches to the session's copy of the host's save before anything reads it.
-        {
+        // switches to the session's copy of the host's save before anything reads it. Not on the setup screen.
+        if (haveGame) {
             NetplaySession::Config netplay;
             int saveFile = 0;
             if (NetplayStart::TakePendingSession(netplay, saveFile)) {
@@ -1588,10 +1586,11 @@ int RuntimeMain(int argc, char** argv) {
             }
             NetplaySession::SetStallHandler(&NetplayUi::OnSessionStall);
         }
-        if (RuntimeConfigFile::DiscordPresenceEnabled() && !RuntimeConfigFile::DiscordClientId().empty()) {
+        if (haveGame && RuntimeConfigFile::DiscordPresenceEnabled() && !RuntimeConfigFile::DiscordClientId().empty()) {
             DiscordPresence::Initialize(RuntimeConfigFile::DiscordClientId(), "FrightWorks: Unmasked");
         }
-        SystemBridge::Initialize();
+        // Loads the game's code and data from the disc: the setup screen runs without them.
+        if (haveGame) SystemBridge::Initialize();
         TranslatedFunctionRegistry::Finalize();
 
         // Initialize Aurora (graphics backend)
@@ -1765,8 +1764,10 @@ int RuntimeMain(int argc, char** argv) {
         RT_LOG(RT_TAG_RUNTIME) << "graphics adapter: " << GraphicsInfo::Name() << ", compatibility fixes "
                   << (auroraInfo.gpuCompatActive ? "on" : "off") << std::endl;
         SystemReport::LogVideoDriver();
-        aurora_set_frame_worker_wait_callback(ServiceGuestTimingDuringAuroraFrameWait);
-        GxGuestWrite::InstallAuroraHooks();
+        if (haveGame) {
+            aurora_set_frame_worker_wait_callback(ServiceGuestTimingDuringAuroraFrameWait);
+            GxGuestWrite::InstallAuroraHooks();
+        }
         DisplaySettings::OnFrameBoundary(auroraInfo.windowSize.native_fb_width,
                                          auroraInfo.windowSize.native_fb_height);
         settings_overlay::InitializeRuntimeSettings();
@@ -1779,6 +1780,18 @@ int RuntimeMain(int argc, char** argv) {
                   << " native=" << auroraInfo.windowSize.native_fb_width << "x"
                   << auroraInfo.windowSize.native_fb_height << std::endl;
         g_auroraInitialized.store(true, std::memory_order_release);
+
+        if (!haveGame) {
+            // Returns once the disc is set up (quitting leaves through CloseRequested); the game then starts again,
+            // reading Config.toml and the disc from the start (main(), GameRestart).
+            if (GameSetup::Run(gameProblem)) GameRestart::Request();
+            WindowPlacementPersistence::Flush(true);
+            if (aurora::window_owner::enabled()) AudioBackend::Instance().Shutdown();
+            aurora_shutdown();
+            SetRuntimeExitCodeImpl(0);
+            ShutdownProcessTranscript("starting again (the disc is set up)");
+            return 0;
+        }
 
         auto entry = ResolveEntry();
         InitializePersistentCpuContext();
@@ -1872,9 +1885,11 @@ extern "C" __attribute__((visibility("default"))) int SDL_main(int argc, char** 
 }
 #else
 int main(int argc, char** argv) {
+    GameRestart::WaitForPreviousRun();
+    int code = 0;
 #if defined(_WIN32)
     try {
-        return aurora::window_owner::run([=] { return RuntimeMain(argc, argv); });
+        code = aurora::window_owner::run([=] { return RuntimeMain(argc, argv); });
     } catch (const std::exception& error) {
         std::cerr << "[runtime] window owner failed: " << error.what() << '\n';
         ShowRuntimeFatalPopup("the window owner failed", error.what());
@@ -1882,8 +1897,12 @@ int main(int argc, char** argv) {
         SetRuntimeExitCodeImpl(1);
         return 1;
     }
+#else
+    code = RuntimeMain(argc, argv);
 #endif
-    return RuntimeMain(argc, argv);
+    // The disc was set up on the setup screen: the game has shut down as for Quit, so it starts again (game_restart.h).
+    if (code == 0 && GameRestart::Requested()) GameRestart::StartAgain();
+    return code;
 }
 #endif
 extern "C" bool g_dynamicAspectRatioEnabled = false;

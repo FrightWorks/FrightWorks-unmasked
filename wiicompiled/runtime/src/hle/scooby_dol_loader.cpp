@@ -203,8 +203,8 @@ extern "C" void InitializeDataSections() {
 
     const fs::path disc = RuntimeConfigFile::ResolvedDvdRoot();
     if (disc.empty() || !fs::exists(disc / "sys" / "main.dol"))
-        Fail("No game disc is set up. Open \"FrightWorks-Unmasked-Launcher.exe\" and choose your "
-             "Scooby-Doo! Unmasked (USA, GameCube) disc image.");
+        Fail("No game disc is set up. Start the game again and choose your Scooby-Doo! Unmasked (USA, GameCube) "
+             "disc image, or choose it in the FrightWorks Launcher.");
 
     const fs::path cache = disc / "sys" / "main_logic.dol";
     Bytes dol;
@@ -216,10 +216,10 @@ extern "C" void InitializeDataSections() {
     if (dol.empty()) {
         RT_LOG(RT_TAG_RUNTIME) << "[disc] building main_logic.dol from " << RuntimeConfigFile::PathToUtf8(disc) << std::endl;
         try { dol = BuildLogicDol(disc); }
-        catch (const std::exception& e) { Fail(std::string("The game files could not be read: ") + e.what() + ". Set up the disc again from the launcher."); }
+        catch (const std::exception& e) { Fail(std::string("The game files could not be read: ") + e.what() + ". Choose the disc again in the FrightWorks Launcher (Change disc image)."); }
         if (Sha256Hex(dol) != kLogicDolSha256)
             Fail("This disc is not the copy this build expects (Scooby-Doo! Unmasked, USA, GameCube, G5DE78). "
-                 "Set up a clean dump of that disc from the launcher.");
+                 "Choose a clean dump of that disc in the FrightWorks Launcher (Change disc image).");
         std::ofstream out(cache, std::ios::binary | std::ios::trunc);
         out.write(reinterpret_cast<const char*>(dol.data()), std::streamsize(dol.size()));  // a failed cache only costs a rebuild next start
     }
