@@ -232,7 +232,10 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Installer   #
   `package-scooby.ps1` makes both fresh on every run; for the dev tree, run `make-button-icons.py` once (it writes `Play\button_icons`).
 - Button prompts: the game's GameCube buttons sit in its font sheets, between letters, so Unmasked's `button_icons/layout.txt` uses "original" atlases (an Aurora addition; no100f's transparent atlas still works).
   Aurora enlarges each sheet 4x as it loads, clears each button's pixels (flood fill from a seed in `layout.txt`) and draws the controller's icon in its box: nothing of the game's ships.
-  The seeds are in `SHEETS` in `make-button-icons.py`: the title and menu sheet (`38d3…`) was measured from a dump; the second (`1eb582c7…`, JosiahG's) hasn't been seen in a dump yet.
+  The game packs one font sheet per language (the glyphs it needs, buttons in between), so each language has its own layout and texture name.
+  The seeds are in `SHEETS` in `make-button-icons.py`, measured from dumps: English (`38d3…`, the title, menus, game and pause menu) and French (`fc14…`).
+  JosiahG's `1eb582c7…` never loaded with the USA disc; it stays in case another disc or setting packs it.
+  Only A, B, X and Y are redrawn: the L and R triggers, Z, Start, the D-pad and the sticks keep GameCube's pictures (the Controls screen's "R Reposition Camera").
   To check a sheet, turn on `texture_dumps`: Aurora also writes each atlas it composes (`button_atlas_<family>_<sheet>.dds` in `Cache\texture_dumps`), and logs a seed that misses its button.
   With no controller connected the prompts stay GameCube's; `BUTTON_ICONS=xbox|playstation|nintendo` forces a family for tests.
   ImageMagick shows Aurora's DDS dumps with red and blue swapped (`-channel-fx 'red<=>blue'` puts them back).
