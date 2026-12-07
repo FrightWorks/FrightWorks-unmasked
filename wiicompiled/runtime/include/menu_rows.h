@@ -26,6 +26,9 @@ int Selected();
 // A press of a key the menu owns while the list has input (the pad's buttons and D-pad, the left stick, the arrows,
 // Enter, Space, Q / E, Page Up / Down): ImGui's navigation doesn't see them then.
 bool Pressed(ImGuiKey key, bool repeat = false);
+// The pad's X this frame (read from the pads: Aurora keeps it from ImGui, so Pressed(ImGuiKey_GamepadFaceLeft) never
+// sees it) while the list has input.
+bool SecondPressed();
 // Gives the pad and keys back (the menu closed): ImGui navigation sees them again.
 void Release();
 // The last input came from a controller, so the prompts show its buttons (else the keys).

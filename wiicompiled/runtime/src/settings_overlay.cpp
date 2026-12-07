@@ -2250,7 +2250,7 @@ void DrawTopBar() {
             // A opens or chooses (the rows), X goes up a folder, B backs out, the shoulders switch drives.
             if (MenuRows::Pressed(ImGuiKey_GamepadFaceRight)) {
                 FileBrowser::Cancel();
-            } else if (MenuRows::Pressed(ImGuiKey_GamepadFaceLeft) || ImGui::IsKeyPressed(ImGuiKey_Backspace, false)) {
+            } else if (MenuRows::SecondPressed() || ImGui::IsKeyPressed(ImGuiKey_Backspace, false)) {
                 FileBrowser::Up();
             } else if (MenuRows::Pressed(ImGuiKey_GamepadL1) || MenuRows::Pressed(ImGuiKey_Q) ||
                        MenuRows::Pressed(ImGuiKey_PageUp)) {
