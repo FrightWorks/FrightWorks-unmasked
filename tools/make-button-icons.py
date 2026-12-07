@@ -34,11 +34,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "tools", "button-art")
 MAGICK = "convert" if os.name != "nt" and not shutil.which("magick") and shutil.which("convert") else "magick"
 SCALE = 4
-# Font sheets with GameCube buttons: name, size, and a pixel inside each button.
+# Font sheets with GameCube buttons: name, size, and a pixel inside each button. The game packs one sheet per language
+# (the glyphs it needs, buttons in between), so each language has its own layout and name.
 SHEETS = [
-    # Measured from a dump (2026-12-07): the font of the title and menus.
+    # English, measured from a dump (2026-12-07): the title, the menus, the game and its pause menu all use it.
     ("tex1_512x128_38d312692a9dc6e3_6.png", (512, 128), {"A": (214, 57), "B": (471, 64), "X": (498, 62), "Y": (418, 65)}),
-    # JosiahG's (tools/make-button-icons.py before 2026-12-07, which redrew this sheet).
+    # French (Language > Français), measured from a dump (2026-12-07).
+    ("tex1_512x128_fc14bedfd8841a46_6.png", (512, 128), {"A": (256, 47), "B": (223, 52), "X": (416, 48), "Y": (181, 54)}),
+    # JosiahG's (tools/make-button-icons.py before 2026-12-07, which checked these seeds against his dump). Not seen
+    # with the USA disc in English or French; kept in case another disc or setting packs it.
     ("tex1_512x128_1eb582c7b05a3277_6.png", (512, 128), {"A": (32, 57), "B": (105, 62), "X": (325, 58), "Y": (395, 65)}),
 ]
 ICON = 32 * SCALE  # the biggest button (A) enlarged; the game scales the icons to each button's box
