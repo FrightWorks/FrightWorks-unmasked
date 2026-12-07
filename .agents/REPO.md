@@ -164,7 +164,9 @@ There is no smoke test, test kit or dev menu here yet (no100f has them); anythin
   Use a worktree (it has its own `Play/`) or a separate test folder with a copy of the freshly built game and its own `UserData/Config.toml` (windowed, muted, rumble off).
   `tools/level-sweep.py` runs each window from its own copy of `Play/`; `tools/level-sweep.ps1` runs from `Play/` itself and adds a mod to its `UserData`, so don't use it on a `Play/` that someone plays from.
 - Give automated game runs a time limit.
-- Don't take the desktop's focus: drive the game with `NO100F_INPUT_SCRIPT` (pad 1, `pad.cpp`; format in no100f's `docs/testing.md`, section 7), set `SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0` and `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0xDEAD/0xBEEF` (no real pad reaches it), and take screenshots with `PrintWindow` (as no100f's `tools/shot-pid.ps1`).
+- Don't take the desktop's focus: run the game with `tools/game-test-run.ps1` (usage at its top).
+  It drives pad 1 with `NO100F_INPUT_SCRIPT` (`pad.cpp`), shows the window without activating it (`SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0`), keeps real pads out (`SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0xDEAD/0xBEEF`) and takes screenshots with `shot-pid.ps1` (`PrintWindow`, the window may sit behind others).
+  It refuses the main checkout's `Play/`, a `Config.toml` that isn't muted with rumble off, and a game already running.
   SendInput only reaches the window in front, so keyboard-driven runs keep pulling focus to the game.
 - Leave the user's setup as found: put back any `Config.toml` or controller setting a test changed.
 - Rumble off (`[controller] rumble = false`), always.
