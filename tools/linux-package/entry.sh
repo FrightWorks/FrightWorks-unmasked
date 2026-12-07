@@ -22,26 +22,25 @@ if [[ -n "${HOST_BRANCH:-}" ]]; then
 else
     git checkout --quiet --force --detach "$HOST_SHA"
 fi
-# launcher/ is a submodule (FrightWorks-launcher): its commit comes from the host's own copy of it, read only, so a
-# launcher commit not pushed yet builds too: /host-git/modules/launcher in the main checkout,
-# /host-git/worktrees/<name>/modules/launcher in a git worktree. GitHub (.gitmodules) only when no host copy has it.
+# launcher/ is a submodule (FrightWorks-launcher), cloned from GitHub (.gitmodules). A launcher commit not pushed yet
+# comes from the host's own copies of it, read only: /host-git/modules/launcher in the main checkout,
+# /host-git/worktrees/<name>/modules/launcher in a git worktree. Their core.worktree is a host path that doesn't exist
+# here, which stops git there, so the fetch gives them a work tree that does (GIT_WORK_TREE wins over core.worktree).
 if git ls-tree HEAD launcher | grep -q '^160000 '; then
     want="$(git rev-parse HEAD:launcher)"
-    hosts=()
-    for d in /host-git/modules/launcher /host-git/worktrees/*/modules/launcher; do [[ -d "$d" ]] && hosts+=("$d"); done
+    url="$(git config -f .gitmodules submodule.launcher.url)"
     if [[ ! -e launcher/.git ]]; then
-        rm -rf launcher
-        [[ ${#hosts[@]} -gt 0 ]] && git config submodule.launcher.url "${hosts[0]}"
-        git -c protocol.file.allow=always submodule update --quiet --init launcher 2>/dev/null || true
+        rm -rf launcher  # build output left from a commit before the submodule, or a clone that failed
+        git clone --quiet --no-checkout "$url" launcher
     fi
-    [[ -e launcher/.git ]] || git submodule update --quiet --init launcher  # GitHub
-    for d in "${hosts[@]}"; do
+    git -C launcher cat-file -e "$want^{commit}" 2>/dev/null || git -C launcher fetch --quiet --force "$url" || true
+    for d in /host-git/modules/launcher /host-git/worktrees/*/modules/launcher; do
+        [[ -d "$d" ]] || continue
         git -C launcher cat-file -e "$want^{commit}" 2>/dev/null && break
-        git -C launcher fetch --quiet --force "$d" '+refs/heads/*:refs/remotes/host/*' '+refs/remotes/*:refs/remotes/host-remotes/*' HEAD || true
+        git -C launcher fetch --quiet --force --upload-pack='env GIT_WORK_TREE=/tmp git upload-pack' "$d" "$want" 2>/dev/null || true
     done
-    git -C launcher cat-file -e "$want^{commit}" 2>/dev/null || git -C launcher fetch --quiet origin || true
     git -C launcher checkout --quiet --force --detach "$want" ||
-        { echo "The launcher commit $want isn't in the host's launcher/ submodule or on GitHub." >&2; exit 2; }
+        { echo "The launcher commit $want isn't on GitHub or in the host's launcher/ submodule." >&2; exit 2; }
 fi
 echo "Building commit $(git rev-parse --short=12 HEAD) ($(git log -1 --format=%s)), branch ${HOST_BRANCH:-detached}"
 echo "Tags on it: $(git tag --points-at HEAD | tr '\n' ' ')"

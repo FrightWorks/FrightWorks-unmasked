@@ -22,7 +22,7 @@
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$image = 'frightworks-unmasked-linux-package:1'  # bump with a change to tools\linux-package\Dockerfile or entry.sh
+$image = 'frightworks-unmasked-linux-package:2'  # bump with a change to tools\linux-package\Dockerfile or entry.sh
 
 & docker info --format '{{.ServerVersion}}' *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Docker is not running. Start Docker Desktop and run this again.' }
