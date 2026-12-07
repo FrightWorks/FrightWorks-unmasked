@@ -159,4 +159,18 @@ if (Test-Path -LiteralPath $oldExe) {
 Get-ChildItem -LiteralPath $build -File | Where-Object { $_.Extension -eq '.dll' -or $_.Name -eq 'dsp_coef.bin' } |
     Copy-Item -Destination (Join-Path $root 'Play') -Force
 Set-Status 'copied to Play\FrightWorks-Unmasked-Game.exe (+ runtime DLLs)'
+# The button prompt icons beside the game (tools\make-button-icons.py, as package-scooby.ps1 makes them for data\).
+# They need Pillow and ImageMagick, which building doesn't: without them the game shows its GameCube buttons.
+$python = Get-Command python -ErrorAction SilentlyContinue
+$hasPil = $false
+if ($python) {  # find_spec: no traceback on stderr, which Windows PowerShell 5.1 would turn into a stopping error
+    & $python.Source -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('PIL') else 1)"
+    $hasPil = $LASTEXITCODE -eq 0
+}
+if ($hasPil -and (Get-Command magick -ErrorAction SilentlyContinue)) {
+    Invoke-Step 'button-icons' $python.Source @((Join-Path $PSScriptRoot 'make-button-icons.py'), '--out',
+        (Join-Path $root 'Play\button_icons')) $root
+} else {
+    Set-Status 'button-icons: skipped (needs Python with Pillow and ImageMagick''s magick on PATH): the prompts show GameCube buttons'
+}
 

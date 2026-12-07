@@ -75,7 +75,8 @@ disc, saves and settings are kept.
 
 Windows 10/11 x64 with **Python 3** and **Git** on PATH. Everything else (LLVM-MinGW, CMake, Ninja, SDL3, Dawn, the
 .NET 10 SDK) is downloaded into the repository's `toolchain\` and `wiicompiled\Dependencies\` folders on the first
-build; nothing is installed system-wide.
+build; nothing is installed system-wide. The controller button icons need Python's Pillow and ImageMagick (`magick`):
+`package-scooby.ps1` requires them, and without them `build-scooby.ps1` leaves the game's GameCube buttons in `Play\`.
 
 ```powershell
 git clone --recurse-submodules https://github.com/FrightWorks/FrightWorks-unmasked
