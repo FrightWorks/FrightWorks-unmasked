@@ -4,7 +4,8 @@ run it, then save a window screenshot and the log, and report faults. Several ga
     python tools/level-sweep.py [--levels W1L0,W3L5] [--seconds 35] [--workers 7]
 
 Output: autotest/level-sweep-<time>/ with REPORT.md, results.json, shots/<level>.png and logs/<level>.err.log.
-Each worker runs its own copy of Play/ (so the per-level mod and the settings don't collide), windowed 1280x720.
+Each worker runs its own copy of Play/ (so the per-level mod and the settings don't collide), windowed 1280x720,
+muted, rumble off. The windows open without taking focus, and real controllers don't reach them.
 """
 import argparse, json, os, re, shutil, subprocess, sys, threading, time
 from pathlib import Path
@@ -26,7 +27,7 @@ def make_worker(base: Path, n: int) -> Path:
             shutil.copy2(f, w / f.name)
     dvd = str(ROOT / "Disc" / "DATA").replace("\\", "\\\\")
     (w / "UserData" / "Config.toml").write_text(
-        f"[paths]\ndvd_root = '{dvd}'\n\n[video]\ndisplay_mode = \"windowed\"\nwindow_width = 1280\nwindow_height = 720\n"
+        f"[paths]\ndvd_root = '{dvd}'\n\n[audio]\nmuted = true\n\n[controller]\nrumble = false\n\n[video]\ndisplay_mode = \"windowed\"\nwindow_width = 1280\nwindow_height = 720\n"
         "resolution_multiplier = 1.5\naspect_mode = 2\nskip_intro = true\nframe_interpolation_fps = 120\n", encoding="utf-8")
     return w
 
@@ -46,7 +47,10 @@ def run_level(w: Path, level: str, seconds: float, out: Path) -> dict:
     ini = re.sub(r"(?m)^StartingLevelToLoad = .*$", f"StartingLevelToLoad = {ghr}", ini)
     (w / "UserData" / "mods" / "zz-sweep" / "files" / "engine.ini").write_text(ini)
     shutil.rmtree(w / "UserData" / "Saves", ignore_errors=True)
-    env = dict(os.environ, NSMBW_LOG_FPS="1", RUNTIME_NO_POPUP="1")  # crashes are logged, no popup window
+    env = dict(os.environ, NSMBW_LOG_FPS="1", RUNTIME_NO_POPUP="1",  # crashes are logged, no popup window
+               NO100F_INPUT_SCRIPT=" ",                                  # pad 1 scripted, nothing pressed
+               SDL_WINDOW_ACTIVATE_WHEN_SHOWN="0",                       # windows don't take the desktop's focus
+               SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0xDEAD/0xBEEF")  # real pads don't reach the sweep
     log = out / "logs" / f"{level}.err.log"
     with open(log, "w", encoding="utf-8", errors="replace") as err:
         p = subprocess.Popen([str(w / EXE)], cwd=w, env=env, stdout=subprocess.DEVNULL, stderr=err)
