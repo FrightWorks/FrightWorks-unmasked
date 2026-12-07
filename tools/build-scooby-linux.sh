@@ -111,4 +111,11 @@ for f in dsp_coef.bin cacert.pem initial_pipeline_cache.db; do
 done
 mkdir -p "$play/UserData"
 [[ -f "$play/UserData/Config.toml" ]] || printf "[paths]\ndvd_root = '../../Disc/DATA'\n" >"$play/UserData/Config.toml"
+# The button prompt icons beside the game (tools/make-button-icons.py, as package-linux.sh makes them for data/).
+# They need Pillow and ImageMagick: without them the game shows its GameCube buttons.
+if python3 -c 'import PIL' 2>/dev/null && { command -v magick || command -v convert; } >/dev/null; then
+    step button-icons python3 "$root/tools/make-button-icons.py" --out "$play/button_icons"
+else
+    status "button-icons: skipped (needs python3 with Pillow and ImageMagick): the prompts show GameCube buttons"
+fi
 status "DONE: run \"$play/$exe_name\""

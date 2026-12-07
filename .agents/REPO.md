@@ -246,7 +246,7 @@ tools/package-linux.sh [--build]                 # dist/FrightWorks-Unmasked-<ve
 - The `.tar.gz` has the zip's layout with Linux names (no `.exe`): the helper on top, `README.txt`, and `data/` with the game, `game.json`, the shipped files, the portable marker and an empty `UserData/mods`.
   It also has the game's own `libpng` and `zlib` beside it (an `$ORIGIN` runpath) and `libSDL3.so.0`, which the launcher's controller detection loads (the game has SDL built in).
 - Files the game ships (`button_icons`, the HUD portrait in `texture_replacements\Unmasked`) go in `data\` beside the game, where Aurora reads them (`resourcesPath` in `texture_replacement.cpp`), never in `UserData`, which an installed copy doesn't ship.
-  `package-scooby.ps1` makes both fresh on every run; for the dev tree, run `make-button-icons.py` once (it writes `Play\button_icons`).
+  `package-scooby.ps1` makes both fresh on every run; for the dev tree, `build-scooby.ps1` (and `build-scooby-linux.sh`) runs `make-button-icons.py` into `Play\button_icons` when Pillow and ImageMagick are there, and skips it with a status line when not (the prompts then show GameCube buttons).
 - Button prompts: the game's GameCube buttons sit in its font sheets, between letters, so Unmasked's `button_icons/layout.txt` uses "original" atlases (an Aurora addition; no100f's transparent atlas still works).
   Aurora enlarges each sheet 4x as it loads, clears each button's pixels (flood fill from a seed in `layout.txt`) and draws the controller's icon in its box: nothing of the game's ships.
   The game packs one font sheet per language (the glyphs it needs, buttons in between), so each language has its own layout and texture name.
