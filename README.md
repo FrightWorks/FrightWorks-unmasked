@@ -1,7 +1,7 @@
 # FrightWorks: Unmasked
 
 A statically recompiled PC port of **Scooby-Doo! Unmasked** (GameCube, 2005). The game's PowerPC code is translated
-ahead of time to C++ with [WiiCompiled](https://github.com/patchzyy/Wiicompiled) and compiled into a Windows program,
+ahead of time to C++ with [WiiCompiled](https://github.com/patchzyy/Wiicompiled) and compiled into a Windows and Linux program,
 so there is no CPU emulator; the console's graphics, audio and system calls are reimplemented underneath, drawn by a
 modern renderer.
 
@@ -33,7 +33,8 @@ modern renderer.
 
 ## Playing
 
-You need **Windows 10 or 11 (64-bit)** and your own dump of **Scooby-Doo! Unmasked for the GameCube, USA
+You need **Windows 10 or 11 (64-bit)** or **Linux** (x86_64, glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora,
+Arch, SteamOS) and your own dump of **Scooby-Doo! Unmasked for the GameCube, USA
 (G5DE78)** as a `.iso`, `.gcm` or `.ciso` file (for example dumped with CleanRip on a Wii).
 
 ![The launcher](image.png)
@@ -43,8 +44,8 @@ Unmasked**, install it, choose your disc image and press **Play**. The launcher 
 
 Without it, from the release zip:
 
-1. Download the latest release zip and unzip it anywhere.
-2. Open **`FrightWorks-Unmasked.exe`**.
+1. Download the latest release zip and unzip it anywhere (Linux: the `-Linux-x64.tar.gz`, unpacked anywhere).
+2. Open **`FrightWorks-Unmasked.exe`** (Linux: **`FrightWorks-Unmasked`**).
 3. The first time, the game asks for your disc image (or a folder Dolphin extracted the disc to). The game files
    are copied into the `data` folder once; the image file isn't needed afterwards.
 
@@ -88,6 +89,10 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip
 The game lands in `Play\`, and `package-scooby.ps1` assembles `dist\FrightWorks-Unmasked\` (and `-Zip` the release
 zip). Build logs are in `build-logs\`. [`.agents/REPO.md`](.agents/REPO.md) has the rules for contributors and
 the technical notes: how the logic modules, the GameCube DVD, card and audio paths, and packaging work.
+
+On Linux (x86_64), `tools/build-scooby-linux.sh` builds the game (it needs clang 16 or newer, Ninja,
+Python 3 with Pillow, ImageMagick, curl and SDL3's X11 and ALSA headers) and `tools/package-linux.sh` packs the
+release `.tar.gz`; from Windows, `tools\package-linux-docker.ps1` builds that in an Ubuntu 22.04 container.
 
 ### Layout
 
