@@ -22,7 +22,7 @@
 /wiicompiled/Launcher/**/obj/
 /launcher/bin/
 /launcher/obj/
-/launcher/publish/
+/launcher/helper/publish/
 
 # written by the build from the disc (build_logic_overlay.py) / build output
 /wiicompiled/projects/scooby/MAP_all.txt

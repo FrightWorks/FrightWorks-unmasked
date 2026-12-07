@@ -51,13 +51,15 @@ Windows x64 only for now.
 | `wiicompiled/runtime` | Native runtime, GameCube SDK HLE and game overrides (C++) |
 | `wiicompiled/aurora-main` | Graphics, window, input (SDL3, WebGPU through Dawn) |
 | `wiicompiled/projects/scooby` | This game's project: symbols, function map, address remaps, logic-module tools |
-| `launcher/` | Launcher: the [FrightWorks-launcher](https://github.com/FrightWorks/FrightWorks-launcher) submodule (Avalonia, .NET 10), shared with FrightWorks-no100f |
-| `launcher-game/game.json` | What the launcher needs to know about this game: names, folders, disc, credits (`launcher/docs/game-profile.md`) |
+| `launcher/` | The [FrightWorks-launcher](https://github.com/FrightWorks/FrightWorks-launcher) submodule (.NET 10), shared with FrightWorks-no100f: the FrightWorks Launcher (released from its own repo, one launcher for every FrightWorks game) and, in `helper/`, the sources of this game's helper |
+| `launcher-game/game.json` | This game's profile for the FrightWorks Launcher and its helper: names, folders, disc, package id, credits (`launcher/docs/game-profile.md`). Releases ship it as `data/game.json`: the launcher reads it from the installed game |
 | `tools/` | Build, package and test scripts; `check-assets.py` (before every PR), `setup-agents.py` (skills link) |
 | `Disc/`, `game/`, `Play/`, `dist/`, `toolchain/`, `autotest/`, `build-logs/` | Git-ignored: disc files, build output, downloaded tools, work data |
 
-The launcher is `FrightWorks-Unmasked-Launcher.exe` and the game `FrightWorks-Unmasked-Game.exe`, named like FrightWorks-no100f's.
+A release has the helper `FrightWorks-Unmasked.exe` on top and the game `FrightWorks-Unmasked-Game.exe` in `data\`, named like FrightWorks-no100f's.
+The helper has no window: with no arguments it starts the game, and it runs the launcher's file jobs (`--prepare`, `--packs`, `--mods`, `--extract`) and the installer's steps.
 The exe names are wired through the build, package and test scripts, `launcher-game/game.json` (`exePrefix`), `Play/Run with log.cmd` and the runtime's no-disc message: change them together.
+`exePrefix` and `installer.packId` must also match this game's entry in the launcher's `games/catalog.json`.
 
 ## Rules
 
@@ -104,14 +106,15 @@ The exe names are wired through the build, package and test scripts, `launcher-g
 - A new F10 video setting with a lasting effect belongs on the launcher's Settings page too (a FrightWorks-launcher PR).
 
 **Licences of bundled art:** the Scooby picture the HUD portrait is made from (`tools/hud-portrait/scooby.png`) came with JosiahG's original launcher.
-The launcher's own art and fonts are FrightWorks-launcher's; its NuGet packages are listed in `wiicompiled/THIRD-PARTY-NOTICES.md`, which changes with a submodule move that adds one.
+The launcher's own art, fonts and packages are FrightWorks-launcher's, listed in that repo's `THIRD-PARTY-NOTICES.md`.
+The helper's packages (Velopack, the .NET runtime) are listed in `wiicompiled/THIRD-PARTY-NOTICES.md`, which changes with a submodule move that adds one to the helper.
 Check the licence of anything added to the launcher or the release, and keep the credits that a licence asks for.
 
 **No bypassing security warnings:** do not bypass antivirus or OS warnings, add exclusions or restore quarantined files.
 
 **No telemetry anywhere:** builds, tools, launcher, game, dependencies.
 Check new dependencies for it.
-Set `DOTNET_CLI_TELEMETRY_OPTOUT=1` when running `dotnet` by hand (PowerShell: `$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; dotnet ...`); `build-launcher.ps1` sets it itself.
+Set `DOTNET_CLI_TELEMETRY_OPTOUT=1` when running `dotnet` by hand (PowerShell: `$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; dotnet ...`); `build-helper.ps1` and `package-scooby.ps1 -Installer` set it themselves.
 
 **New downloads:** when adding a download to the build or tools, or changing its source, check what it fetches and from where.
 Pin a version and hash where the source allows it, and say so in the PR.
@@ -129,8 +132,8 @@ Test code without launching the game where that can work.
 | Change | Run |
 | --- | --- |
 | Docs | Nothing |
-| Launcher (a submodule move or `launcher-game/`) | `--selftest` (builds every page, exit 0) and `--shots <dir>` (every page to PNG); a person checks it only if it looks different. The launcher's own tests live in its repo |
-| Disc extraction (`launcher/GcDisc.cs`) | `--extract <image> <outdir>` on a real disc image (exit 0 ok, 2 holes, 3 wrong disc); the output is disc data, keep it local |
+| Helper or packaging (a submodule move, `launcher-game/`, `package-scooby.ps1`) | `build-helper.ps1`, then `package-scooby.ps1` (and `-Zip` or `-Installer -NoDownload -Feed <test dir>` when those change); check the package's files; start `dist\FrightWorks-Unmasked\FrightWorks-Unmasked.exe` once, which starts the game (a game launch: see Test runs). The launcher's own tests live in its repo |
+| Disc extraction (`launcher/GcDisc.cs`) | The helper's `--extract <image> <outdir>` on a real disc image (exit 0 ok, 2 holes, 3 wrong disc; `<outdir>\extract.log`); the output is disc data, keep it local |
 | Translator | Translator tests (`wiicompiled/translator/tests/Translator.Tests`, xUnit) + a short game run |
 | Game runtime or overrides | Runtime tests (CTest, `wiicompiled/runtime/tests`) + a short game run; a person checks it only if behaviour changes |
 | Graphics (Aurora) | A short game run + a person checks it |
@@ -164,19 +167,21 @@ There is no smoke test, test kit or dev menu here yet (no100f has them); anythin
 
 ```powershell
 git clone --recurse-submodules https://github.com/FrightWorks/FrightWorks-unmasked.git   # or, in a clone: git submodule update --init
-powershell -ExecutionPolicy Bypass -File tools\build-launcher.ps1      # launcher\publish\FrightWorks-Unmasked-Launcher.exe
+powershell -ExecutionPolicy Bypass -File tools\build-helper.ps1        # launcher\helper\publish\FrightWorks-Unmasked.exe
 # Extract your disc to Disc\DATA (the translation reads the game's code from it):
-& "launcher\publish\FrightWorks-Unmasked-Launcher.exe" --extract "C:\path\to\game.iso" Disc\DATA
+& "launcher\helper\publish\FrightWorks-Unmasked.exe" --extract "C:\path\to\game.iso" Disc\DATA
 powershell -ExecutionPolicy Bypass -File tools\build-scooby.ps1        # full build -> Play\
 powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\FrightWorks-Unmasked\ and the zip
+powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Installer   # dist\installer\ (Velopack)
 ```
 
 - The first build downloads LLVM-MinGW, CMake, Ninja, SDL3, Dawn and a portable .NET 10 SDK into `toolchain\` and `wiicompiled\Dependencies\`; nothing is installed system-wide.
 - `build-scooby.ps1` options: `-SkipTools`, `-SkipTranslate`, `-ConfigureOnly`, `-Jobs N`, `-LogicLevels` (default `all`).
   `-LogicLevels MAINMENU` or a list such as `MAINMENU,W1L1` translates only those levels' logic modules: a faster build that can't play the other levels.
 - A build needs the extracted `Disc\DATA`, not the ISO.
-- `build-launcher.ps1` runs `git submodule update --init launcher` itself when `launcher\` is empty.
+- `build-helper.ps1` runs `git submodule update --init launcher` itself when `launcher\helper\` is missing.
   In a checkout from before the launcher became a submodule, the old launcher's ignored `launcher\bin`, `obj` and `publish` block that: delete those three folders first.
+- After a pull or a branch switch that moves the launcher, `git submodule update` (git doesn't move it by itself); in a git worktree the submodule is checked out per worktree.
 - Build logs go to `build-logs\`.
 
 ## Facts worth knowing
@@ -206,15 +211,21 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\Fr
 - Wii-only paths (NAND, IOS, WPAD) are still compiled in with their hooks disabled.
 
 **Launcher and packaging**
-- The launcher is FrightWorks-launcher, pinned as the submodule `launcher/` (`branch = main`).
-  A launcher change is a PR in FrightWorks-launcher, then one here moving the pin.
-  It builds against this checkout: `version.props`, `launcher-game/game.json` and `wiicompiled/runtime/cmake/build_info.cmake` (the build ID).
-- The launcher looks for the game in `data\` beside itself (release) or in `Play\` above `launcher\publish` (dev tree), so in the dev tree extracting a disc replaces the dev `Disc\DATA`.
+- FrightWorks-launcher is pinned as the submodule `launcher/` (`branch = main`).
+  A launcher or helper change is a PR in FrightWorks-launcher, then one here moving the pin.
+- The FrightWorks Launcher is one program for every FrightWorks game, released from its own repo; no release of this game ships it.
+  It installs this game from the release assets `FrightWorks-Unmasked-win-Setup.exe` and `releases.win.json` (Velopack, with deltas), finds it at `%LOCALAPPDATA%\FrightWorks-Unmasked\current` and reads its profile from `current\data\game.json` (and `data\achievements.inc` when `game.json` names an achievement list).
+  On Linux it unpacks the release's `*-Linux-x64.tar.gz` into its own games folder: this repo doesn't make one yet.
+- The helper (`launcher/helper/FrightWorks.Helper.csproj`) builds against this checkout: `version.props`, `launcher-game/game.json` and `wiicompiled/runtime/cmake/build_info.cmake` (the build ID).
+  It looks for the game in `data\` beside itself (release) or in a `Play\` above it (dev tree: `launcher\helper\publish`), so in the dev tree its jobs work on the dev `Play\UserData` and `Disc\DATA`.
+  On the first start of an installed copy (Velopack) with no FrightWorks Launcher installed, it offers to install the launcher once.
 - `package-scooby.ps1` updates `dist\FrightWorks-Unmasked` in place: it replaces program files only and keeps `data\Disc` and `data\UserData`, because a person may play from `dist`.
-  `-Zip` stages a clean copy in a temp folder.
+  `-Zip` stages a clean copy in a temp folder; `-Installer` stages one without the portable marker and packs it with Velopack (`vpk`, pinned, kept in `dist\.vpk`).
+- Files the game ships (`button_icons`, the HUD portrait in `texture_replacements\Unmasked`) go in `data\` beside the game, where Aurora reads them (`resourcesPath` in `texture_replacement.cpp`), never in `UserData`, which an installed copy doesn't ship.
+  `make-button-icons.py` still writes the old format (one whole texture per controller family), which Aurora's `button_icons/layout.txt` atlas doesn't read: the button prompts don't change with the controller until that is ported from no100f.
 - Portable layout (`data\portable.txt`): settings, saves, logs and mods in `data\UserData`, disc in `data\Disc\DATA`.
 - Without the marker the runtime uses installed-game folders (`runtime_config.h`; `folders` in `launcher-game/game.json` must match): `%LOCALAPPDATA%\FrightWorks-Unmasked-Data`, `Saved Games\FrightWorks-Unmasked`, `Pictures` and `Videos\FrightWorks-Unmasked`; on Linux `~/.local/share/FrightWorks-Unmasked`.
-  FrightWorks-no100f's installed game uses `FrightWorks-Data`, `FrightWorks` and `WiiCompiled`: never share them, and give any future installer its own package ID (`FrightWorks-Unmasked`) for the same reason.
+  FrightWorks-no100f's installed game uses `FrightWorks-Data`, `FrightWorks` and `WiiCompiled`: never share them, and keep the installer's package ID (`installer.packId`, `FrightWorks-Unmasked`) apart from no100f's `FrightWorks` for the same reason.
 
 **Diagnostics** (environment variables and log tags left in from the port)
 - `SCOOBY_TRACE_IO=1` (`[io]` completions, `[aram]` transfers), `[band]`, `[gpuvp]`, `[vpmap]`, `[mode]` and `[card]` lines (each capped per run).
@@ -224,8 +235,9 @@ powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip # dist\Fr
 
 A maintainer runs releases and publishes them.
 
-1. Version PR: `<Version>` in `version.props` at the root (the one place it is set: the launcher, the build ID and the zip's name, `FrightWorks-Unmasked-<ver>-Windows-x64.zip`, read it) and the version in `tools/package-README.txt` if it names one.
-2. After the merge, on a clean `main`: `tools/package-scooby.ps1 -Build -Zip`.
-3. Check the zip has no game data, saves or settings.
-4. `gh release create v<ver> --draft --target <full SHA>` with the zip and the notes.
+1. Version PR: `<Version>` in `version.props` at the root (the one place it is set: the helper, the build ID, the installer and the zip's name, `FrightWorks-Unmasked-<ver>-Windows-x64.zip`, read it) and the version in `tools/package-README.txt` if it names one.
+2. After the merge, on a clean `main`: `tools/package-scooby.ps1 -Build -Zip`, then `-Installer` as a second call.
+3. Check the zip has no game data, saves or settings, and has `data/game.json` beside the game and `FrightWorks-Unmasked.exe` on top.
+4. `gh release create v<ver> --draft --target <full SHA>` with the zip, every `dist\installer\*` file and the notes.
+   The FrightWorks Launcher lists this game as "coming soon" until its catalog entry (`games/catalog.json` there) is switched to available: a FrightWorks-launcher PR after the first release with an installer.
    A maintainer publishes.

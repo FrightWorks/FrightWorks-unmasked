@@ -71,9 +71,9 @@ build; nothing is installed system-wide.
 ```powershell
 git clone --recurse-submodules https://github.com/FrightWorks/FrightWorks-unmasked
 cd FrightWorks-unmasked
-powershell -ExecutionPolicy Bypass -File tools\build-launcher.ps1
+powershell -ExecutionPolicy Bypass -File tools\build-helper.ps1
 # Extract your disc image to Disc\DATA (the translation reads the game's code from it):
-& "launcher\publish\FrightWorks-Unmasked-Launcher.exe" --extract "C:\path\to\Scooby-Doo Unmasked.iso" Disc\DATA
+& "launcher\helper\publish\FrightWorks-Unmasked.exe" --extract "C:\path\to\Scooby-Doo Unmasked.iso" Disc\DATA
 powershell -ExecutionPolicy Bypass -File tools\build-scooby.ps1
 powershell -ExecutionPolicy Bypass -File tools\package-scooby.ps1 -Zip
 ```
@@ -91,8 +91,8 @@ the technical notes: how the logic modules, the GameCube DVD, card and audio pat
 | `wiicompiled/runtime` | Runtime and GameCube SDK HLE (OS, DVD, card, PAD, AX audio, VI, GX) |
 | `wiicompiled/aurora-main` | Aurora: GameCube GX on WebGPU (Dawn / Direct3D 12) |
 | `wiicompiled/projects/scooby` | This game's project: symbols, function map, address remaps, logic-module tools |
-| `launcher` | The launcher ([FrightWorks-launcher](https://github.com/FrightWorks/FrightWorks-launcher), a submodule): disc setup, settings, controls, mods, updates |
-| `launcher-game` | This game's settings for the launcher: names, folders, disc, credits |
+| `launcher` | [FrightWorks-launcher](https://github.com/FrightWorks/FrightWorks-launcher), a submodule: the FrightWorks Launcher's sources, and the game's helper (`FrightWorks-Unmasked.exe`, which starts the game and runs its file jobs) |
+| `launcher-game` | This game's profile for the FrightWorks Launcher: names, folders, disc, package id, credits |
 | `tools` | Build, package and test scripts |
 
 ## Credits
