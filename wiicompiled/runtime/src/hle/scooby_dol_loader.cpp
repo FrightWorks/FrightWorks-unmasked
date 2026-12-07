@@ -203,7 +203,7 @@ extern "C" void InitializeDataSections() {
 
     const fs::path disc = RuntimeConfigFile::ResolvedDvdRoot();
     if (disc.empty() || !fs::exists(disc / "sys" / "main.dol"))
-        Fail("No game disc is set up. Open \"FrightWorks-Unmasked-Launcher.exe\" and choose your "
+        Fail("No game disc is set up. Open the FrightWorks Launcher, select FrightWorks: Unmasked and choose your "
              "Scooby-Doo! Unmasked (USA, GameCube) disc image.");
 
     const fs::path cache = disc / "sys" / "main_logic.dol";
