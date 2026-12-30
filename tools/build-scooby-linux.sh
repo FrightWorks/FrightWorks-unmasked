@@ -8,7 +8,7 @@
 # levels' logic modules (test builds; a playable build needs all).
 # The disc image is only needed the first time (it is extracted to Disc/DATA). The game ends up in
 # "Play/FrightWorks-Unmasked-Game", with settings, saves and logs in Play/UserData (Play/portable.txt is the marker).
-# There is no Linux launcher yet: run the game directly.
+# Run the game from there directly: the FrightWorks Launcher installs the release package (tools/package-linux.sh).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
