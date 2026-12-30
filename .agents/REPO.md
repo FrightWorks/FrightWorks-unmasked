@@ -43,7 +43,7 @@ Put a line in it pointing here, and fill in:
 PC port of Scooby-Doo! Unmasked (GameCube, USA, G5DE78): a static recompilation built on WiiCompiled + Aurora.
 GPLv3 (from WiiCompiled), which can't be relicensed.
 Based on Scooby-Doo: Re-Masked by JosiahG (v1.0.1); the same author's Refrightened is where FrightWorks-no100f started, so the two share most of `wiicompiled/`.
-Windows x64 only for now.
+Windows x64 and Linux x86_64.
 
 | Path | What |
 | --- | --- |
